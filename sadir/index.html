@@ -195,7 +195,7 @@ small.d{display:block;color:var(--mut);font-size:11.5px}
     <div class="hu">
       <span class="uchip" id="uchip"></span>
       <button class="btn btn-l btn-s hidden" id="bUsers">المستخدمون</button>
-      <button class="btn btn-l btn-s hidden" id="bSettings">إعدادات تلكرام</button>
+      <button class="btn btn-l btn-s hidden" id="bSettings">إعدادات التخزين</button>
       <button class="btn btn-l btn-s" id="bPass">كلمة المرور</button>
       <button class="btn btn-l btn-s" id="bOut">خروج</button>
     </div>
@@ -240,15 +240,18 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "137168812459",
   appId: "1:137168812459:web:3a82525733eaf9bab73aee"
 };
-/* بوت تلكرام لحفظ مرفقات الكتب (يمكن أيضاً ضبطها من داخل التطبيق: إعدادات تلكرام) */
-const TELEGRAM = { botToken: "", chatId: "" };
+/* حفظ مرفقات الكتب على Google Drive عبر Google Apps Script (يمكن أيضاً ضبطها من داخل التطبيق: إعدادات التخزين) */
+const DRIVE = {
+  url: "https://script.google.com/macros/s/AKfycbwK-Sz75a9PAzho13D0E0lk_tDFVwBSVVtSoacXtTfcNoDELDJvwFmOAaId63MgE8N3/exec",
+  key: "3eb39c50ced79c2046024b96182e676f"
+};
 
 /* ===================================================================== */
 const STATUSES = ['قيد الإجراء','بانتظار الإجابة','منجز'];
 const CATS = ['رئاسة الكتلة','رئاسة اللجنة','طلب مواطن','طلب مكتب'];
 const ROLES = {admin:'مدير النظام', editor:'محرر', viewer:'اطلاع'};
 const LATE_DAYS = 20, PER_PAGE = 10, PFX = 'س . ر / ';
-const MAX_FILE = 50*1024*1024, CHUNK = 700000;
+const MAX_FILE = 25*1024*1024, CHUNK = 700000;
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -313,32 +316,35 @@ const LocalDB = {
 };
 const DB = (FIREBASE_CONFIG.apiKey && window.firebase) ? FireDB : LocalDB;
 
-/* ===================== تلكرام ===================== */
-function tgCfg(){
-  const t = TELEGRAM.botToken ? TELEGRAM : (S.settings||{});
-  return (t.botToken && t.chatId) ? {botToken:String(t.botToken).trim(), chatId:String(t.chatId).trim()} : null;
+/* ===================== Google Drive ===================== */
+function driveCfg(){
+  const st=S.settings||{};
+  const url=(DRIVE.url||st.driveUrl||'').trim(), key=(DRIVE.key||st.driveKey||'').trim();
+  return (url && key) ? {url,key} : null;
 }
-async function tgUpload(file, caption){
-  const c=tgCfg();
-  const fd=new FormData(); fd.append('chat_id',c.chatId); fd.append('document',file,file.name);
-  if(caption) fd.append('caption',caption.slice(0,1000));
-  const r=await fetch(`https://api.telegram.org/bot${c.botToken}/sendDocument`,{method:'POST',body:fd});
-  const j=await r.json(); if(!j.ok) throw new Error(j.description||'فشل الرفع إلى تلكرام');
-  const m=j.result, d=m.document||m.video||m.audio||(m.photo&&m.photo[m.photo.length-1])||{};
-  return {tgFileId:d.file_id, tgMsgId:m.message_id};
+async function driveCall(body, cfg){
+  const c=cfg||driveCfg(); if(!c) throw new Error('إعدادات التخزين على Google Drive غير مضبوطة');
+  let r;
+  try{ r=await fetch(c.url,{method:'POST',body:JSON.stringify({key:c.key,...body})}); }
+  catch(e){ throw new Error('تعذر الاتصال بـ Google Drive — تحقق من الإنترنت'); }
+  let j; try{ j=await r.json(); }catch(e){ throw new Error('رد غير متوقع من خادم Google Drive'); }
+  if(!j.ok) throw new Error(j.error==='unauthorized'?'مفتاح Google Drive غير صحيح':(j.error||'فشل الاتصال بـ Google Drive'));
+  return j;
 }
-async function tgDownload(meta){
-  const c=tgCfg(); if(!c) throw new Error('إعدادات تلكرام غير مضبوطة');
-  const r=await fetch(`https://api.telegram.org/bot${c.botToken}/getFile?file_id=${encodeURIComponent(meta.tgFileId)}`);
-  const j=await r.json(); if(!j.ok) throw new Error(j.description||'تعذر جلب الملف (الحد الأقصى للتنزيل 20MB)');
-  const url=`https://api.telegram.org/file/bot${c.botToken}/${j.result.file_path}`;
-  try{ const b=await (await fetch(url)).blob(); saveBlob(b,meta.name); }
-  catch(e){ window.open(url,'_blank'); }
+async function driveUpload(file, caption){
+  const dataUrl=await readURL(file);
+  const isOut=String(caption||'').startsWith('📤');
+  const m=String(caption||'').match(/العدد (\d+)/);
+  const name=(m?`${isOut?'صادر':'وارد'}-${m[1]} - `:'')+file.name;
+  const j=await driveCall({action:'upload', name, type:file.type||'application/octet-stream', data:dataUrl.slice(dataUrl.indexOf(',')+1), sub:isOut?'الصادر':'الوارد', desc:caption||''});
+  return {driveId:j.id, driveUrl:j.url};
 }
-async function tgDelete(meta){
-  const c=tgCfg(); if(!c||!meta.tgMsgId) return;
-  try{ await fetch(`https://api.telegram.org/bot${c.botToken}/deleteMessage?chat_id=${encodeURIComponent(c.chatId)}&message_id=${meta.tgMsgId}`); }catch(e){}
+async function driveDownload(meta){
+  const j=await driveCall({action:'get', id:meta.driveId});
+  const bin=atob(j.data), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+  saveBlob(new Blob([u8],{type:j.type||meta.type||'application/octet-stream'}), meta.name);
 }
+async function driveDelete(meta){ try{ await driveCall({action:'delete', id:meta.driveId}); }catch(e){} }
 
 /* ===================== المرفقات ===================== */
 const readURL = f => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(f); });
@@ -347,10 +353,10 @@ async function uploadFiles(files, caption){
   for(const f of files){
     i++; $('#loadTxt').textContent=`جاري رفع المرفقات (${i} من ${files.length})...`;
     const meta={id:uid(), name:f.name, type:f.type||'', size:f.size};
-    if(tgCfg()){
-      Object.assign(meta, await tgUpload(f, caption), {storage:'tg'});
+    if(driveCfg()){
+      Object.assign(meta, await driveUpload(f, caption), {storage:'drive'});
     } else {
-      if(f.size>15*1024*1024) throw new Error(`الملف «${f.name}» كبير؛ اضبط بوت تلكرام لرفع ملفات أكبر من 15MB`);
+      if(f.size>15*1024*1024) throw new Error(`الملف «${f.name}» كبير؛ اضبط التخزين على Google Drive لرفع ملفات أكبر من 15MB`);
       const data=await readURL(f); const n=Math.ceil(data.length/CHUNK);
       for(let k=0;k<n;k++) await DB.putChunk(meta.id+'_'+k, data.slice(k*CHUNK,(k+1)*CHUNK));
       Object.assign(meta,{storage:'db',chunks:n});
@@ -361,7 +367,7 @@ async function uploadFiles(files, caption){
 }
 async function deleteFiles(list){
   for(const m of list||[]){
-    if(m.storage==='tg') await tgDelete(m);
+    if(m.storage==='drive') await driveDelete(m);
     else for(let k=0;k<(m.chunks||0);k++) try{ await DB.delChunk(m.id+'_'+k); }catch(e){}
   }
 }
@@ -369,14 +375,14 @@ function saveBlob(b,name){ const u=URL.createObjectURL(b); const a=document.crea
 async function downloadFile(meta){
   loading(true,'جاري تنزيل الملف...');
   try{
-    if(meta.storage==='tg') await tgDownload(meta);
+    if(meta.storage==='drive') await driveDownload(meta);
     else { let s=''; for(let k=0;k<meta.chunks;k++) s+=await DB.getChunk(meta.id+'_'+k); saveBlob(await (await fetch(s)).blob(), meta.name); }
   }catch(e){ toast(e.message,'e'); } finally{ loading(false); }
 }
 const FILE_REG={};
 function filesHTML(list){
   if(!list||!list.length) return '<span class="muted">لا توجد مرفقات</span>';
-  return '<ul class="flist">'+list.map(m=>{ FILE_REG[m.id]=m; return `<li><span>📎</span><span class="nm">${esc(m.name)}</span><span class="sz">${fmtSize(m.size)}${m.storage==='tg'?' · تلكرام':''}</span><button class="btn btn-o btn-s" onclick="downloadFile(FILE_REG['${m.id}'])">تنزيل</button></li>`; }).join('')+'</ul>';
+  return '<ul class="flist">'+list.map(m=>{ FILE_REG[m.id]=m; return `<li><span>📎</span><span class="nm">${esc(m.name)}</span><span class="sz">${fmtSize(m.size)}${m.storage==='drive'?' · Drive':''}</span><button class="btn btn-o btn-s" onclick="downloadFile(FILE_REG['${m.id}'])">تنزيل</button></li>`; }).join('')+'</ul>';
 }
 
 /* ===================== الحالة ===================== */
@@ -578,7 +584,7 @@ function bindFiles(){
   d.ondrop=e=>{e.preventDefault(); d.classList.remove('ov2'); addPending(e.dataTransfer.files);};
   drawFiles();
 }
-function addPending(fl){ for(const f of fl){ if(f.size>MAX_FILE){ toast(`«${esc(f.name)}» أكبر من 50MB`,'e'); continue;} PENDING.push(f);} drawFiles(); }
+function addPending(fl){ for(const f of fl){ if(f.size>MAX_FILE){ toast(`«${esc(f.name)}» أكبر من 25MB`,'e'); continue;} PENDING.push(f);} drawFiles(); }
 function drawFiles(){
   $('#flist').innerHTML = KEEP.map((m,i)=>`<li><span>📎</span><span class="nm">${esc(m.name)}</span><span class="sz">${fmtSize(m.size)} · محفوظ</span><button type="button" class="btn btn-d btn-s" onclick="REMOVED.push(KEEP.splice(${i},1)[0]);drawFiles()">إزالة</button></li>`).join('')
    + PENDING.map((f,i)=>`<li><span>🆕</span><span class="nm">${esc(f.name)}</span><span class="sz">${fmtSize(f.size)}</span><button type="button" class="btn btn-d btn-s" onclick="PENDING.splice(${i},1);drawFiles()">إزالة</button></li>`).join('');
@@ -605,7 +611,7 @@ function formSadir(id){
       <div class="fld"><label>تاريخ الاستحقاق</label><input type="date" id="f_dueDate" value="${v('dueDate')}"></div>
       <div class="fld"><label>أيام التأخير</label><input id="f_delay" disabled></div>
       <div class="fld full"><label>الملاحظات</label><textarea id="f_notes">${v('notes')}</textarea></div>
-      <div class="fld full"><label>المرفقات ${tgCfg()?'<span class="hint">(تُحفظ على تلكرام)</span>':''}</label>${fileZone()}</div>
+      <div class="fld full"><label>المرفقات ${driveCfg()?'<span class="hint">(تُحفظ على Google Drive)</span>':''}</label>${fileZone()}</div>
     </div>`,
     `<button class="btn btn-p" id="fSave">💾 حفظ</button><button class="btn btn-o" onclick="closeModal()">إلغاء</button>`);
   bindFiles();
@@ -690,7 +696,7 @@ function formWarid(outId, wid){
       <div class="fld"><label>رقم الكتاب الوارد</label><input id="w_inBookNo" value="${esc(w?.inBookNo||'')}"></div>
       <div class="fld"><label>تاريخ الوارد</label><input type="date" id="w_inDate" value="${esc(w?.inDate||today())}"></div>
       <div class="fld full"><label>الملاحظات</label><textarea id="w_notes">${esc(w?.notes||'')}</textarea></div>
-      <div class="fld full"><label>المرفقات ${tgCfg()?'<span class="hint">(تُحفظ على تلكرام)</span>':''}</label>${fileZone()}</div>
+      <div class="fld full"><label>المرفقات ${driveCfg()?'<span class="hint">(تُحفظ على Google Drive)</span>':''}</label>${fileZone()}</div>
       ${w?'':`<label class="chk full" style="padding-top:0"><input type="checkbox" id="w_done" checked> تحويل حالة الكتاب الصادر إلى «منجز»</label>`}
     </div>`,
     `<button class="btn btn-p" id="wSave">💾 حفظ الوارد</button><button class="btn btn-o" onclick="closeModal()">إلغاء</button>`);
@@ -817,21 +823,24 @@ $('#bPass').onclick=()=>{
   };
 };
 
-/* ===================== إعدادات تلكرام ===================== */
+/* ===================== إعدادات التخزين (Google Drive) ===================== */
 $('#bSettings').onclick=()=>{
-  const st=S.settings||{}, fixed=!!TELEGRAM.botToken;
-  openModal('إعدادات تلكرام لحفظ المرفقات',`
-    ${fixed?'<div class="prev">الإعدادات مثبّتة داخل ملف التطبيق (TELEGRAM).</div>':''}
-    <div class="fld"><label>Bot Token</label><input id="tg_tok" dir="ltr" value="${esc(fixed?TELEGRAM.botToken:st.botToken||'')}" ${fixed?'disabled':''} placeholder="123456:ABC-DEF..."></div>
-    <div class="fld"><label>Chat ID (القناة أو المجموعة)</label><input id="tg_chat" dir="ltr" value="${esc(fixed?TELEGRAM.chatId:st.chatId||'')}" ${fixed?'disabled':''} placeholder="-100xxxxxxxxxx"></div>
-    <div class="hint" style="line-height:1.9">1) أنشئ بوت من ‎@BotFather‎ وانسخ الـ Token.<br>2) أنشئ قناة خاصة وأضف البوت مشرفاً فيها.<br>3) ضع معرّف القناة (يبدأ بـ ‎-100‎) ثم اضغط «اختبار».<br>كل مرفق يُرسل إلى القناة مع وصف الكتاب (العدد، الرقم، الموضوع، الجهة).</div>`,
-    `${fixed?'':'<button class="btn btn-p" id="tgSave">حفظ</button>'}<button class="btn btn-o" id="tgTest">اختبار الاتصال</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`,'sm');
-  $('#tgTest').onclick=async()=>{
-    const tok=$('#tg_tok').value.trim(), chat=$('#tg_chat').value.trim();
-    try{ const r=await fetch(`https://api.telegram.org/bot${tok}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text:'✅ تم ربط نظام شعبة الصادر والوارد بنجاح'})}); const j=await r.json();
-      j.ok?toast('نجح الاتصال — تحقق من القناة','s'):toast('فشل: '+esc(j.description),'e',6000); }catch(e){ toast('تعذر الاتصال بتلكرام: '+esc(e.message),'e'); }
+  const st=S.settings||{}, fixed=!!(DRIVE.url&&DRIVE.key);
+  openModal('إعدادات تخزين المرفقات — Google Drive',`
+    ${fixed?'<div class="prev">الإعدادات مثبّتة داخل ملف التطبيق (DRIVE).</div>':''}
+    <div class="fld"><label>رابط خادم Apps Script (Web App URL)</label><input id="dr_url" dir="ltr" value="${esc(fixed?DRIVE.url:st.driveUrl||'')}" ${fixed?'disabled':''} placeholder="https://script.google.com/macros/s/.../exec"></div>
+    <div class="fld"><label>المفتاح السري</label><input id="dr_key" dir="ltr" value="${esc(fixed?DRIVE.key:st.driveKey||'')}" ${fixed?'disabled':''}></div>
+    <div class="hint" style="line-height:1.9">تُحفظ المرفقات في مجلد «أرشيف الصادر والوارد» على Google Drive، داخل مجلدين: «الصادر» و«الوارد».<br>اسم كل ملف يبدأ برقم عدد الكتاب، ووصف الكتاب محفوظ مع الملف.</div>
+    <div id="dr_res" style="margin-top:10px"></div>`,
+    `${fixed?'':'<button class="btn btn-p" id="drSave">حفظ</button>'}<button class="btn btn-o" id="drTest">اختبار الاتصال</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`,'sm');
+  $('#drTest').onclick=async()=>{
+    const cfg={url:$('#dr_url').value.trim(), key:$('#dr_key').value.trim()};
+    $('#dr_res').innerHTML='<span class="muted">جاري الاختبار...</span>';
+    try{ const j=await driveCall({action:'ping'},cfg);
+      $('#dr_res').innerHTML=`<div class="prev">✅ الاتصال ناجح — <a href="${esc(j.folder)}" target="_blank" rel="noopener">فتح مجلد الأرشيف في Drive</a></div>`; }
+    catch(e){ $('#dr_res').innerHTML=`<div class="prev bad">❌ ${esc(e.message)}</div>`; }
   };
-  if($('#tgSave')) $('#tgSave').onclick=async()=>{ await DB.set('meta','settings',{botToken:$('#tg_tok').value.trim(),chatId:$('#tg_chat').value.trim()}); toast('تم حفظ الإعدادات','s'); closeModal(); };
+  if($('#drSave')) $('#drSave').onclick=async()=>{ await DB.set('meta','settings',{driveUrl:$('#dr_url').value.trim(),driveKey:$('#dr_key').value.trim()}); toast('تم حفظ الإعدادات','s'); closeModal(); };
 };
 
 /* ===================== التشغيل ===================== */
