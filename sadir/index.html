@@ -7,7 +7,6 @@
 <link rel="icon" id="fav">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -808,25 +807,68 @@ async function delWarid(id){
 }
 
 /* ===================== تصدير Excel ===================== */
-$('#bXls').onclick=()=>{
-  if(!window.XLSX) return toast('مكتبة Excel لم تُحمَّل — تأكد من الاتصال بالإنترنت','e');
-  const wb=XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]};
-  let rows, name;
+/* تُحمَّل مكتبة ExcelJS عند أول تصدير فقط */
+let _xlsLib=null;
+function loadExcelJS(){
+  if(window.ExcelJS) return Promise.resolve();
+  return _xlsLib = _xlsLib || new Promise((res,rej)=>{ const sc=document.createElement('script');
+    sc.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; sc.onload=res; sc.onerror=()=>{_xlsLib=null; rej(new Error('تعذر تحميل مكتبة Excel — تأكد من الاتصال بالإنترنت'));}; document.head.appendChild(sc); });
+}
+/* الأسماء المختصرة للمكاتب في عنوان التقرير — حسب النموذج المعتمد */
+const OFFICE_SHORT = {secretary:'السكرتارية', sadiqoun:'كتلة الصادقون', baghdad:'مكتب بغداد', basra:'مكتب البصرة'};
+const SHORT_ORDER = ['secretary','sadiqoun','baghdad','basra'];
+function reportOffices(){
+  const f=S.filters[S.tab]||{};
+  let ids = f.officeId ? [f.officeId] : isAll() ? S.offices.map(o=>o.id) : [S.user.officeId];
+  ids = [...ids].sort((a,b)=>{ const ia=SHORT_ORDER.indexOf(a), ib=SHORT_ORDER.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib); });
+  return ids.map(id=>OFFICE_SHORT[id]||officeName(id)).join(' - ');
+}
+async function buildStyledSheet(title, headers, widths, rows, sheetName){
+  const wb=new ExcelJS.Workbook(); wb.creator='شعبة الصادر والوارد'; wb.created=new Date();
+  const ws=wb.addWorksheet(sheetName,{views:[{rightToLeft:true}]});
+  const n=headers.length, thin={style:'thin',color:{argb:'FF000000'}}, border={top:thin,left:thin,bottom:thin,right:thin};
+  ws.columns=widths.map(w=>({width:w}));
+  ws.mergeCells(1,1,1,n);
+  const t=ws.getCell(1,1); t.value=title;
+  t.font={name:'Calibri',size:20,bold:true,color:{argb:'FFFFFFFF'}};
+  t.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF66160E'}};
+  t.alignment={horizontal:'center',vertical:'middle'};
+  ws.getRow(1).height=55.5;
+  const hr=ws.getRow(2); hr.height=36;
+  headers.forEach((h,i)=>{ const c=hr.getCell(i+1); c.value=h;
+    c.font={name:'Calibri',size:16,bold:true,color:{argb:'FFFFFFFF'}};
+    c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF902D1C'}};
+    c.alignment={horizontal:'center',vertical:'middle'}; c.border=border; });
+  rows.forEach((vals,ri)=>{ const r=ws.getRow(3+ri); r.height=18.75;
+    vals.forEach((v,i)=>{ const c=r.getCell(i+1); c.value=v;
+      c.font={name:'Calibri',size:14,color:{argb:'FF000000'}};
+      c.alignment={horizontal:'center',vertical:'middle'}; c.border=border; }); });
+  ws.autoFilter={from:{row:2,column:1},to:{row:2,column:n}};
+  return wb.xlsx.writeBuffer();
+}
+$('#bXls').onclick=async()=>{
+  let headers, widths, rows, title, name;
   if(S.tab==='sadir'){
+    headers=['العدد','رقم الكتاب','مكتب الإصدار','تاريخ الكتاب','الموضوع','الجهة','التصنيف','اسم المكتب','اسم صاحب الطلب','الحالة','تاريخ الاستحقاق','الأيام المنقضية','متأخر','عدد الوارد','الكتب الواردة المرتبطة','عدد المرفقات','الملاحظات'];
+    widths=[9.875,14.875,25.875,16.875,41.875,29.875,14.875,17.875,18.875,17.875,19.875,17.875,14.875,13.875,26.875,16.875,13.875];
     rows=filterSadir().map(r=>{ const inc=S.warid.filter(w=>w.outId===r.id); const d=daysSince(r.bookDate);
-      return {'العدد':r.serial,'رقم الكتاب':bn(r),'مكتب الإصدار':officeName(r.officeId),'تاريخ الكتاب':fmtDate(r.bookDate),'الموضوع':r.subject,'الجهة':r.entity,'التصنيف':r.category,'اسم المكتب':r.office||'','اسم صاحب الطلب':r.requester||'','الحالة':r.status,'تاريخ الاستحقاق':fmtDate(r.dueDate),'الأيام المنقضية':d??'','متأخر':isLate(r)?`نعم (${d-LATE_DAYS} يوم)`:'لا','عدد الوارد':inc.length,'الكتب الواردة المرتبطة':inc.map(w=>`${w.inBookNo||'عدد '+w.serial} (${fmtDate(w.inDate)})`).join(' ، '),'عدد المرفقات':(r.files||[]).length,'الملاحظات':r.notes||''}; });
-    name='الصادر';
+      return [r.serial, bn(r), officeName(r.officeId), fmtDate(r.bookDate), r.subject||'', r.entity||'', r.category||'', r.office||'', r.requester||'', r.status||'', fmtDate(r.dueDate), d??'', isLate(r)?`نعم (${d-LATE_DAYS} يوم)`:'لا', inc.length, inc.map(w=>`${w.inBookNo||'عدد '+w.serial} (${fmtDate(w.inDate)})`).join(' ، '), (r.files||[]).length, r.notes||'']; });
+    title=`التقرير العام للكتب الصادرة من ( ${reportOffices()} )`; name='الصادر';
   } else {
+    headers=['العدد','رقم الكتاب الوارد','تاريخ الوارد','رقم الكتاب الصادر','مكتب الإصدار','عدد الصادر','الموضوع','الجهة','التصنيف','صاحب الطلب','حالة الصادر','عدد المرفقات','الملاحظات'];
+    widths=[9.875,19.875,16.875,19.875,25.875,13.875,41.875,29.875,14.875,18.875,17.875,16.875,26.875];
     rows=filterWarid().map(w=>{ const o=S.sadir.find(x=>x.id===w.outId)||{};
-      return {'العدد':w.serial,'رقم الكتاب الوارد':w.inBookNo||'','تاريخ الوارد':fmtDate(w.inDate),'رقم الكتاب الصادر':o.bookNo?bn(o):(w.outPrefix||'')+' / '+w.outBookNo,'مكتب الإصدار':officeName(o.officeId),'عدد الصادر':o.serial||'','الموضوع':o.subject||w.subject||'','الجهة':o.entity||w.entity||'','التصنيف':o.category||'','صاحب الطلب':o.requester||'','حالة الصادر':o.status||'','عدد المرفقات':(w.files||[]).length,'الملاحظات':w.notes||''}; });
-    name='الوارد';
+      return [w.serial, w.inBookNo||'', fmtDate(w.inDate), o.bookNo?bn(o):(w.outPrefix||'')+' / '+w.outBookNo, officeName(o.officeId), o.serial||'', o.subject||w.subject||'', o.entity||w.entity||'', o.category||'', o.requester||'', o.status||'', (w.files||[]).length, w.notes||'']; });
+    title=`التقرير العام للكتب الواردة إلى ( ${reportOffices()} )`; name='الوارد';
   }
   if(!rows.length) return toast('لا توجد بيانات للتصدير','w');
-  const ws=XLSX.utils.json_to_sheet(rows);
-  ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.min(45,Math.max(k.length+4,...rows.map(r=>String(r[k]).length+2)))}));
-  XLSX.utils.book_append_sheet(wb,ws,name);
-  saveBlob(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`${name}_${today()}.xlsx`);
-  toast(`تم تصدير ${rows.length} كتاب`,'s');
+  loading(true,'جاري إعداد ملف Excel...');
+  try{
+    await loadExcelJS();
+    const buf=await buildStyledSheet(title, headers, widths, rows, name);
+    saveBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`التقرير العام - ${name} - ${today()}.xlsx`);
+    toast(`تم تصدير ${rows.length} كتاب`,'s');
+  }catch(e){ toast(esc(e.message),'e',6000); } finally{ loading(false); }
 };
 
 /* ===================== المستخدمون ===================== */
