@@ -66,6 +66,8 @@ main{max-width:1500px;margin:0 auto;padding:18px}
 .st.i{border-color:var(--info)}.st.i .n{color:var(--info)}
 .st.o{border-color:var(--ok)}.st.o .n{color:var(--ok)}
 .st.x{border-color:var(--late)}.st.x .n{color:var(--late)}
+.offrow{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.offrow .st{background:#fffaf8}
 .st.g{border-color:var(--gold)}.st.g .n{color:#8a6a24}
 /* toolbar */
 .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -194,6 +196,7 @@ small.d{display:block;color:var(--mut);font-size:11.5px}
     </div>
     <div class="hu">
       <span class="uchip" id="uchip"></span>
+      <button class="btn btn-l btn-s hidden" id="bOffices">المكاتب والأعداد</button>
       <button class="btn btn-l btn-s hidden" id="bUsers">المستخدمون</button>
       <button class="btn btn-l btn-s hidden" id="bSettings">إعدادات التخزين</button>
       <button class="btn btn-l btn-s" id="bPass">كلمة المرور</button>
@@ -223,7 +226,7 @@ small.d{display:block;color:var(--mut);font-size:11.5px}
 <div id="toasts"></div>
 <div id="loading" class="hidden"><div class="spin"></div><div id="loadTxt">جاري الحفظ...</div></div>
 
-<datalist id="dlEntity"></datalist><datalist id="dlOffice"></datalist><datalist id="dlResp"></datalist><datalist id="dlReq"></datalist><datalist id="dlOut"></datalist>
+<datalist id="dlEntity"></datalist><datalist id="dlOffice"></datalist><datalist id="dlReq"></datalist><datalist id="dlOut"></datalist>
 
 <script>
 const EMBLEM="data:image/webp;base64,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";
@@ -250,7 +253,14 @@ const DRIVE = {
 const STATUSES = ['قيد الإجراء','بانتظار الإجابة','منجز'];
 const CATS = ['رئاسة الكتلة','رئاسة اللجنة','طلب مواطن','طلب مكتب'];
 const ROLES = {admin:'مدير النظام', editor:'محرر', viewer:'اطلاع'};
-const LATE_DAYS = 20, PER_PAGE = 10, PFX = 'س . ر / ';
+const LATE_DAYS = 20, PER_PAGE = 10, PFX = 'س.ر / ';
+/* المكاتب الافتراضية — تُنشأ مرة واحدة في قاعدة البيانات، ثم تُدار من شاشة «المكاتب والأعداد» */
+const DEFAULT_OFFICES = [
+  {id:'basra',    order:1, name:'المكتب الرئيسي – البصرة', prefix:'م.ر', start:1,    end:500,  warnAt:450},
+  {id:'baghdad',  order:2, name:'مكتب بغداد',              prefix:'م.ب', start:501,  end:1000, warnAt:950},
+  {id:'sadiqoun', order:3, name:'مكتب كتلة الصادقون',      prefix:'ك.ص', start:1001, end:1500, warnAt:1450},
+  {id:'secretary',order:4, name:'سكرتارية الرئيس',         prefix:'س.ر', start:1501, end:2000, warnAt:1950}
+];
 const MAX_FILE = 25*1024*1024, CHUNK = 700000;
 
 const $ = s => document.querySelector(s);
@@ -262,6 +272,9 @@ const fmtSize = b => b>1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.
 const fmtDate = s => s ? s.split('-').reverse().join('/') : '—';
 function daysSince(s){ if(!s) return null; const d=new Date(s+'T00:00:00'), t=new Date(); t.setHours(0,0,0,0); return Math.floor((t-d)/864e5); }
 const isLate = r => r.status!=='منجز' && r.bookDate && daysSince(r.bookDate) > LATE_DAYS;
+const bn = r => r ? `${r.prefix||PFX.replace(' / ','')} / ${r.bookNo}` : '';
+const officeName = id => (S.offices.find(o=>o.id===id)||{}).name || '—';
+const offLast = o => (o.last ?? (o.start-1));
 const statusCls = s => s==='منجز'?'b-done':s==='بانتظار الإجابة'?'b-wait':'b-wip';
 async function hash(p){
   const txt='sw-salt::'+p;
@@ -288,6 +301,12 @@ const FireDB = {
     const ref=this.fs.collection('meta').doc('counters');
     return this.fs.runTransaction(async t=>{ const d=await t.get(ref); const n=((d.exists&&d.data()[name])||0)+1; t.set(ref,{[name]:n},{merge:true}); return n; });
   },
+  allocOffice(id){
+    const ref=this.fs.collection('offices').doc(id);
+    return this.fs.runTransaction(async t=>{ const d=await t.get(ref); if(!d.exists) throw new Error('المكتب غير موجود');
+      const o=d.data(), n=offLast(o)+1; if(n>o.end) throw new Error(`انتهت أعداد «${o.name}» (${o.start} – ${o.end}). يرجى من مدير النظام فتح عدد جديد للمكتب.`);
+      t.update(ref,{last:n}); return {n, office:{id,...o,last:n}}; });
+  },
   putChunk(id,data){ return this.fs.collection('fileChunks').doc(id).set({data}); },
   async getChunk(id){ const d=await this.fs.collection('fileChunks').doc(id).get(); return d.exists?d.data().data:''; },
   delChunk(id){ return this.fs.collection('fileChunks').doc(id).delete(); }
@@ -310,6 +329,9 @@ const LocalDB = {
   async remove(col,id){ await this._req('docs','readwrite',st=>st.delete(col+'/'+id)); if(this.cache[col]) delete this.cache[col][id]; this._emit(col); },
   async get(col,id){ const d=(this.cache[col]||{})[id]; return d?{id,...d}:null; },
   async nextSerial(name){ const c=(await this.get('meta','counters'))||{}; const n=(c[name]||0)+1; const o={...c}; delete o.id; o[name]=n; await this.set('meta','counters',o); return n; },
+  async allocOffice(id){ const o=await this.get('offices',id); if(!o) throw new Error('المكتب غير موجود');
+    const n=offLast(o)+1; if(n>o.end) throw new Error(`انتهت أعداد «${o.name}» (${o.start} – ${o.end}). يرجى من مدير النظام فتح عدد جديد للمكتب.`);
+    await this.update('offices',id,{last:n}); return {n, office:{...o,last:n}}; },
   putChunk(id,data){ return this._req('chunks','readwrite',st=>st.put(data,id)); },
   async getChunk(id){ return (await this._req('chunks','readonly',st=>st.get(id)))||''; },
   delChunk(id){ return this._req('chunks','readwrite',st=>st.delete(id)); }
@@ -386,9 +408,17 @@ function filesHTML(list){
 }
 
 /* ===================== الحالة ===================== */
-const S = { user:null, users:[], sadir:[], warid:[], settings:{}, tab:'sadir', page:{sadir:1,warid:1},
+const S = { user:null, users:[], sadir:[], warid:[], _sadir:[], _warid:[], offices:[], settings:{}, tab:'sadir', page:{sadir:1,warid:1},
   filters:{sadir:{},warid:{}}, showAdv:false, ready:{users:false}, lateShown:false };
 const can = () => S.user && (S.user.role==='admin'||S.user.role==='editor');
+const isAll = () => S.user && (S.user.role==='admin' || !S.user.officeId || S.user.officeId==='all');
+const myOffices = () => isAll() ? S.offices : S.offices.filter(o=>o.id===S.user.officeId);
+function applyScope(){
+  if(!S.user){ S.sadir=[]; S.warid=[]; return; }
+  if(isAll()){ S.sadir=S._sadir; S.warid=S._warid; return; }
+  const oid=S.user.officeId; S.sadir=S._sadir.filter(r=>r.officeId===oid);
+  const ids=new Set(S.sadir.map(r=>r.id)); S.warid=S._warid.filter(w=>ids.has(w.outId));
+}
 
 /* ===================== أدوات الواجهة ===================== */
 function toast(msg,type='',ms=3800){ const t=document.createElement('div'); t.className='toast '+type; t.innerHTML=msg; $('#toasts').appendChild(t); setTimeout(()=>t.remove(),ms); return t; }
@@ -420,11 +450,21 @@ $('#lform').addEventListener('submit', async e=>{
 });
 function enter(usr){
   S.user=usr; $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#uchip').innerHTML=`${esc(usr.name||usr.username)} · <b>${ROLES[usr.role]}</b>`;
+  const oname = usr.role!=='admin' && usr.officeId && usr.officeId!=='all' ? ' · '+esc(officeName(usr.officeId)) : '';
+  $('#uchip').innerHTML=`${esc(usr.name||usr.username)} · <b>${ROLES[usr.role]}</b>${oname}`;
+  $('#bOffices').classList.toggle('hidden',usr.role!=='admin');
+  applyScope(); S.offShown=false;
   document.querySelectorAll('.ed').forEach(b=>b.classList.toggle('hidden',!can()));
   $('#bUsers').classList.toggle('hidden',usr.role!=='admin');
   $('#bSettings').classList.toggle('hidden',usr.role!=='admin');
-  render(); clearTimeout(S.lt); S.lt=setTimeout(lateAlert,1200);
+  render(); clearTimeout(S.lt); S.lt=setTimeout(lateAlert,1200); setTimeout(officeAlert,1500);
+}
+function officeAlert(){
+  if(S.offShown||!S.user||!S.offices.length) return; S.offShown=true;
+  myOffices().forEach((o,i)=>{ const last=offLast(o);
+    if(last>=o.end) setTimeout(()=>toast(`⛔ انتهت أعداد <b>${esc(o.name)}</b> (${o.start} – ${o.end}). ${S.user.role==='admin'?'افتح عدداً جديداً من «المكاتب والأعداد».':'يرجى مراجعة مدير النظام لفتح عدد جديد.'}`,'e',12000),i*400);
+    else if(last>=o.warnAt) setTimeout(()=>toast(`⚠ <b>${esc(o.name)}</b> وصل إلى العدد ${last} — متبقٍّ ${o.end-last} عدداً فقط (ينتهي عند ${o.end}). ${S.user.role==='admin'?'يُرجى فتح عدد جديد للمكتب.':'يرجى إبلاغ مدير النظام.'}`,'w',12000),i*400);
+  });
 }
 function lateAlert(){
   if(S.lateShown||!S.user) return;
@@ -442,10 +482,11 @@ function filterSadir(){
   const f=S.filters.sadir;
   return S.sadir.filter(r=>{
     if(f.q){ const inc=S.warid.filter(w=>w.outId===r.id).map(w=>w.inBookNo+' '+w.entity+' '+w.notes).join(' ');
-      const all=[r.serial,PFX+r.bookNo,r.bookNo,r.subject,r.entity,r.office,r.requester,r.responsible,r.category,r.status,r.notes,fmtDate(r.bookDate),(r.files||[]).map(x=>x.name).join(' '),inc].join(' ');
+      const all=[r.serial,bn(r),r.bookNo,officeName(r.officeId),r.subject,r.entity,r.office,r.requester,r.category,r.status,r.notes,fmtDate(r.bookDate),(r.files||[]).map(x=>x.name).join(' '),inc].join(' ');
       if(!has(all,f.q)) return false; }
     if(f.serial && String(r.serial)!==String(f.serial).trim()) return false;
-    if(!has(r.bookNo,f.bookNo)||!has(r.subject,f.subject)||!has(r.entity,f.entity)||!has(r.office,f.office)||!has(r.requester,f.requester)||!has(r.responsible,f.responsible)||!has(r.notes,f.notes)) return false;
+    if(f.officeId && r.officeId!==f.officeId) return false;
+    if(!has(r.bookNo,f.bookNo)||!has(r.subject,f.subject)||!has(r.entity,f.entity)||!has(r.office,f.office)||!has(r.requester,f.requester)||!has(r.notes,f.notes)) return false;
     if(f.category && r.category!==f.category) return false;
     if(f.status && r.status!==f.status) return false;
     if(f.from && (!r.bookDate||r.bookDate<f.from)) return false;
@@ -456,13 +497,13 @@ function filterSadir(){
     if(f.hasInc==='yes' && !S.warid.some(w=>w.outId===r.id)) return false;
     if(f.hasInc==='no' && S.warid.some(w=>w.outId===r.id)) return false;
     return true;
-  }).sort((a,b)=>(b.serial||0)-(a.serial||0));
+  }).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 }
 function filterWarid(){
   const f=S.filters.warid;
   return S.warid.filter(w=>{
     const o=S.sadir.find(x=>x.id===w.outId)||{};
-    if(f.q){ const all=[w.serial,w.inBookNo,PFX+w.outBookNo,w.outBookNo,w.entity,w.subject,w.notes,o.subject,o.entity,o.office,o.requester,o.responsible,fmtDate(w.inDate)].join(' '); if(!has(all,f.q)) return false; }
+    if(f.q){ const all=[w.serial,w.inBookNo,bn(o),w.outBookNo,officeName(o.officeId),w.entity,w.subject,w.notes,o.subject,o.entity,o.office,o.requester,fmtDate(w.inDate)].join(' '); if(!has(all,f.q)) return false; }
     if(f.serial && String(w.serial)!==String(f.serial).trim()) return false;
     if(!has(w.inBookNo,f.inBookNo)||!has(w.outBookNo,f.outBookNo)||!has(w.entity||o.entity,f.entity)||!has(w.subject||o.subject,f.subject)) return false;
     if(f.category && o.category!==f.category) return false;
@@ -488,10 +529,13 @@ function renderStats(){
    <div class="st i" data-k="بانتظار الإجابة"><div class="n">${c('بانتظار الإجابة')}</div><div class="l">بانتظار الإجابة</div></div>
    <div class="st o" data-k="منجز"><div class="n">${c('منجز')}</div><div class="l">منجز</div></div>
    <div class="st x" data-k="late"><div class="n">${late}</div><div class="l">متأخر (+${LATE_DAYS} يوم)</div></div>
-   <div class="st g" data-k="warid"><div class="n">${S.warid.length}</div><div class="l">إجمالي الوارد</div></div>`;
+   <div class="st g" data-k="warid"><div class="n">${S.warid.length}</div><div class="l">إجمالي الوارد</div></div>`
+   + `<div class="offrow">`+myOffices().map(o=>{ const last=offLast(o), used=last-o.start+1, tot=o.end-o.start+1, rem=o.end-last, cls=last>=o.end?'x':last>=o.warnAt?'w':'';
+       return `<div class="st ${cls} offc" data-k="off:${o.id}"><div class="n" style="font-size:19px">${esc(o.prefix)} / ${last>=o.start?last:'—'}</div><div class="l">${esc(o.name)}<br>مستخدم ${used} من ${tot} · متبقٍّ ${rem}${last>=o.end?' — انتهت':last>=o.warnAt?' — قارب على الانتهاء':''}</div></div>`; }).join('')+`</div>`;
   document.querySelectorAll('.st').forEach(el=>el.onclick=()=>{
     const k=el.dataset.k;
-    if(k==='warid'){ S.tab='warid'; S.filters.warid={}; S.page.warid=1; }
+    if(k.startsWith('off:')){ S.tab='sadir'; S.filters.sadir=isAll()?{officeId:k.slice(4)}:{}; S.page.sadir=1; if(isAll()) S.showAdv=true; }
+    else if(k==='warid'){ S.tab='warid'; S.filters.warid={}; S.page.warid=1; }
     else if(k==='late') return showLate();
     else { S.tab='sadir'; S.filters.sadir=k==='all'?{}:{status:k}; S.page.sadir=1; if(k!=='all') S.showAdv=true; }
     render();
@@ -502,7 +546,7 @@ function fSelect(key,label,arr){ const v=S.filters[S.tab][key]??''; return `<div
 function renderFilters(){
   const f=S.filters[S.tab], active=Object.values(f).filter(v=>v!==''&&v!==false&&v!=null).length;
   let adv='';
-  if(S.tab==='sadir') adv = fInput('serial','العدد','number')+fInput('bookNo','رقم الكتاب (س . ر)')+fInput('subject','الموضوع')+fInput('entity','الجهة','text','list="dlEntity"')+fInput('office','اسم المكتب','text','list="dlOffice"')+fInput('requester','اسم صاحب الطلب','text','list="dlReq"')+fInput('responsible','المسؤول عن المتابعة','text','list="dlResp"')+fSelect('category','التصنيف',CATS)+fSelect('status','الحالة',STATUSES)+fInput('from','تاريخ الكتاب من','date')+fInput('to','تاريخ الكتاب إلى','date')+fInput('dueFrom','الاستحقاق من','date')+fInput('dueTo','الاستحقاق إلى','date')+fInput('notes','الملاحظات')
+  if(S.tab==='sadir') adv = (isAll()?`<div class="fld"><label>مكتب الإصدار</label><select data-f="officeId"><option value="">كل المكاتب</option>${S.offices.map(o=>`<option value="${o.id}" ${f.officeId===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></div>`:'')+fInput('serial','العدد','number')+fInput('bookNo','رقم الكتاب')+fInput('subject','الموضوع')+fInput('entity','الجهة','text','list="dlEntity"')+fInput('office','اسم المكتب','text','list="dlOffice"')+fInput('requester','اسم صاحب الطلب','text','list="dlReq"')+fSelect('category','التصنيف',CATS)+fSelect('status','الحالة',STATUSES)+fInput('from','تاريخ الكتاب من','date')+fInput('to','تاريخ الكتاب إلى','date')+fInput('dueFrom','الاستحقاق من','date')+fInput('dueTo','الاستحقاق إلى','date')+fInput('notes','الملاحظات')
     +`<div class="fld"><label>الوارد المرتبط</label><select data-f="hasInc"><option value="">الكل</option><option value="yes" ${f.hasInc==='yes'?'selected':''}>له وارد</option><option value="no" ${f.hasInc==='no'?'selected':''}>بدون وارد</option></select></div>`
     +`<label class="chk"><input type="checkbox" data-f="late" ${f.late?'checked':''}> المتأخرة فقط</label>`;
   else adv = fInput('serial','العدد','number')+fInput('inBookNo','رقم الكتاب الوارد')+fInput('outBookNo','رقم الكتاب الصادر')+fInput('subject','الموضوع')+fInput('entity','الجهة','text','list="dlEntity"')+fSelect('category','تصنيف الصادر',CATS)+fInput('from','تاريخ الوارد من','date')+fInput('to','تاريخ الوارد إلى','date');
@@ -534,12 +578,12 @@ function renderTable(){
   const p=S.page[S.tab], rows=list.slice((p-1)*PER_PAGE,p*PER_PAGE);
   const ed=can();
   if(S.tab==='sadir'){
-    $('#tbl').innerHTML=`<thead><tr><th>العدد</th><th>رقم الكتاب</th><th>تاريخ الكتاب</th><th>الموضوع</th><th>الجهة</th><th>التصنيف</th><th>اسم المكتب</th><th>صاحب الطلب</th><th>المسؤول</th><th>الحالة</th><th>الاستحقاق</th><th>أيام التأخير</th><th>الوارد</th><th>📎</th><th></th></tr></thead><tbody>`+
+    $('#tbl').innerHTML=`<thead><tr><th>العدد</th><th>رقم الكتاب</th><th>مكتب الإصدار</th><th>تاريخ الكتاب</th><th>الموضوع</th><th>الجهة</th><th>التصنيف</th><th>اسم المكتب</th><th>صاحب الطلب</th><th>الحالة</th><th>الاستحقاق</th><th>أيام التأخير</th><th>الوارد</th><th>📎</th><th></th></tr></thead><tbody>`+
     (rows.length?rows.map(r=>{ const ni=S.warid.filter(w=>w.outId===r.id).length; const dueOver=r.dueDate&&r.status!=='منجز'&&r.dueDate<today();
       return `<tr class="${isLate(r)?'lt':''}" onclick="viewSadir('${r.id}')">
-      <td class="num">${r.serial}</td><td class="bn">${esc(PFX+r.bookNo)}</td><td>${fmtDate(r.bookDate)}</td>
+      <td class="num">${r.serial}</td><td class="bn">${esc(bn(r))}</td><td style="white-space:nowrap">${esc(officeName(r.officeId))}</td><td>${fmtDate(r.bookDate)}</td>
       <td class="trunc" title="${esc(r.subject)}">${esc(r.subject)}</td><td>${esc(r.entity)}</td>
-      <td><span class="b b-cat">${esc(r.category||'—')}</span></td><td>${esc(r.office||'—')}</td><td>${esc(r.requester||'—')}</td><td>${esc(r.responsible||'—')}</td>
+      <td><span class="b b-cat">${esc(r.category||'—')}</span></td><td>${esc(r.office||'—')}</td><td>${esc(r.requester||'—')}</td>
       <td><span class="b ${statusCls(r.status)}">${esc(r.status)}</span></td>
       <td style="${dueOver?'color:var(--late);font-weight:700':''}">${fmtDate(r.dueDate)}</td>
       <td>${delayCell(r)}</td>
@@ -551,7 +595,7 @@ function renderTable(){
     $('#tbl').innerHTML=`<thead><tr><th>العدد</th><th>رقم الكتاب الوارد</th><th>تاريخ الوارد</th><th>مرتبط بالصادر</th><th>الموضوع</th><th>الجهة</th><th>حالة الصادر</th><th>الملاحظات</th><th>📎</th><th></th></tr></thead><tbody>`+
     (rows.length?rows.map(w=>{ const o=S.sadir.find(x=>x.id===w.outId);
       return `<tr onclick="viewWarid('${w.id}')"><td class="num">${w.serial}</td><td class="bn">${esc(w.inBookNo||'—')}</td><td>${fmtDate(w.inDate)}</td>
-      <td class="bn" style="color:var(--p)">${esc(PFX+(o?o.bookNo:w.outBookNo))}</td>
+      <td class="bn" style="color:var(--p)">${esc(o?bn(o):(w.outPrefix||'')+' / '+w.outBookNo)}</td>
       <td class="trunc" title="${esc(w.subject||o?.subject)}">${esc(w.subject||o?.subject||'—')}</td><td>${esc(w.entity||o?.entity||'—')}</td>
       <td>${o?`<span class="b ${statusCls(o.status)}">${esc(o.status)}</span>`:'<span class="muted">محذوف</span>'}</td>
       <td class="trunc">${esc(w.notes||'—')}</td><td>${(w.files||[]).length||'—'}</td>
@@ -566,8 +610,8 @@ function renderTable(){
 }
 function fillDatalists(){
   const u=k=>[...new Set(S.sadir.map(r=>r[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
-  $('#dlEntity').innerHTML=u('entity'); $('#dlOffice').innerHTML=u('office'); $('#dlResp').innerHTML=u('responsible'); $('#dlReq').innerHTML=u('requester');
-  $('#dlOut').innerHTML=[...S.sadir].sort((a,b)=>b.serial-a.serial).map(r=>`<option value="${esc(r.bookNo)}">${esc(r.subject)} — ${esc(r.entity)}</option>`).join('');
+  $('#dlEntity').innerHTML=u('entity'); $('#dlOffice').innerHTML=u('office'); $('#dlReq').innerHTML=u('requester');
+  $('#dlOut').innerHTML=[...S.sadir].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(r=>`<option value="${esc(r.bookNo)}">${esc(bn(r))} — ${esc(r.subject)} — ${esc(r.entity)}</option>`).join('');
 }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{ S.tab=t.dataset.tab; render(); });
 $('#bAddS').onclick=()=>formSadir();
@@ -593,20 +637,22 @@ function drawFiles(){
 /* ===================== الكتاب الصادر ===================== */
 function formSadir(id){
   const r = id ? S.sadir.find(x=>x.id===id) : null;
+  const offs = myOffices();
+  if(!r && !offs.length) return toast('لم يُحدَّد مكتب لحسابك — راجع مدير النظام','e');
   KEEP = r ? [...(r.files||[])] : []; REMOVED=[]; PENDING.length=0;
-  const next = Math.max(0,...S.sadir.map(x=>x.serial||0))+1;
   const v = k => esc(r?.[k] ?? '');
-  openModal(r?`تعديل الكتاب الصادر — العدد ${r.serial}`:'إضافة كتاب صادر', `
-    <div class="serialbox"><span>رقم العدد ${r?'':'(يُولَّد تلقائياً عند الحفظ)'}</span><b>${r?r.serial:next}</b></div>
+  const offSel = r ? `<div class="fld"><label>مكتب الإصدار</label><input value="${esc(officeName(r.officeId))}" disabled></div>`
+    : `<div class="fld"><label>مكتب الإصدار <span class="req">*</span></label><select id="f_officeId" ${offs.length===1?'disabled':''}>${offs.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></div>`;
+  openModal(r?`تعديل الكتاب الصادر ${esc(bn(r))}`:'إضافة كتاب صادر', `
+    <div class="serialbox" id="sbox"></div>
     <div class="g2">
-      <div class="fld"><label>رقم الكتاب <span class="req">*</span></label><div class="pfx"><span>س . ر /</span><input id="f_bookNo" value="${v('bookNo')}" placeholder="${r?'':next}"></div><div class="hint">اتركه فارغاً ليأخذ رقم العدد تلقائياً</div></div>
+      ${offSel}
       <div class="fld"><label>تاريخ الكتاب <span class="req">*</span></label><input type="date" id="f_bookDate" value="${r?v('bookDate'):today()}"></div>
       <div class="fld full"><label>الموضوع <span class="req">*</span></label><input id="f_subject" value="${v('subject')}"></div>
       <div class="fld"><label>الجهة <span class="req">*</span></label><input id="f_entity" list="dlEntity" value="${v('entity')}"></div>
       <div class="fld"><label>التصنيف <span class="req">*</span></label><select id="f_category">${opts(CATS,r?.category,'— اختر —')}</select></div>
       <div class="fld"><label>اسم المكتب</label><input id="f_office" list="dlOffice" value="${v('office')}"></div>
       <div class="fld"><label>اسم صاحب الطلب</label><input id="f_requester" list="dlReq" value="${v('requester')}"></div>
-      <div class="fld"><label>المسؤول عن المتابعة</label><input id="f_responsible" list="dlResp" value="${v('responsible')}"></div>
       <div class="fld"><label>الحالة</label><select id="f_status">${opts(STATUSES,r?.status||'قيد الإجراء')}</select></div>
       <div class="fld"><label>تاريخ الاستحقاق</label><input type="date" id="f_dueDate" value="${v('dueDate')}"></div>
       <div class="fld"><label>أيام التأخير</label><input id="f_delay" disabled></div>
@@ -618,32 +664,38 @@ function formSadir(id){
   const upd=()=>{ const tmp={bookDate:$('#f_bookDate').value,status:$('#f_status').value}; const d=daysSince(tmp.bookDate);
     $('#f_delay').value = tmp.status==='منجز'?'منجز': d==null?'':(d>LATE_DAYS?`متأخر ${d-LATE_DAYS} يوم (مضى ${d})`:`مضى ${d} من ${LATE_DAYS} يوم`); };
   $('#f_bookDate').onchange=upd; $('#f_status').onchange=upd; upd();
+  const sbox=()=>{ if(r){ $('#sbox').innerHTML=`<span>رقم الكتاب (ثابت)</span><b>${esc(bn(r))}</b>`; return; }
+    const o=S.offices.find(x=>x.id===$('#f_officeId').value); if(!o) return;
+    const n=offLast(o)+1, ok=n<=o.end;
+    $('#sbox').innerHTML = ok ? `<span>رقم الكتاب — يُولَّد تلقائياً عند الحفظ<br><small class="d">${esc(o.name)} · السلسلة ${o.start} – ${o.end} · متبقٍّ ${o.end-n+1}</small></span><b>${esc(o.prefix)} / ${n}</b>`
+      : `<span style="color:var(--late)">⛔ انتهت أعداد ${esc(o.name)} (${o.start} – ${o.end}) — يرجى فتح عدد جديد</span>`;
+    $('#sbox').style.borderColor = !ok?'var(--late)': n>=o.warnAt?'var(--warn)':''; $('#fSave').disabled=!ok; };
+  if(!r) $('#f_officeId').onchange=sbox; sbox();
   $('#fSave').onclick=()=>saveSadir(r);
 }
 async function saveSadir(r){
   const g=k=>$('#f_'+k).value.trim();
-  const data={ bookNo:g('bookNo'), bookDate:g('bookDate'), subject:g('subject'), entity:g('entity'), category:g('category'), office:g('office'),
-    requester:g('requester'), responsible:g('responsible'), status:g('status'), dueDate:g('dueDate'), notes:g('notes') };
+  const data={ bookDate:g('bookDate'), subject:g('subject'), entity:g('entity'), category:g('category'), office:g('office'),
+    requester:g('requester'), status:g('status'), dueDate:g('dueDate'), notes:g('notes') };
   const miss=[]; if(!data.bookDate)miss.push('تاريخ الكتاب'); if(!data.subject)miss.push('الموضوع'); if(!data.entity)miss.push('الجهة'); if(!data.category)miss.push('التصنيف');
   if(miss.length) return toast('يرجى إكمال: '+miss.join('، '),'e');
-  if(data.bookNo && S.sadir.some(x=>x.bookNo===data.bookNo && x.id!==r?.id)){
-    if(!await confirmBox(`رقم الكتاب <b>${esc(PFX+data.bookNo)}</b> مستخدم مسبقاً. هل تريد الحفظ رغم ذلك؟`,'حفظ',false)) return;
-  }
   const btn=$('#fSave'); btn.disabled=true; loading(true,'جاري الحفظ...');
   try{
     if(r){
-      const caption=`📤 كتاب صادر — العدد ${r.serial}\n${PFX}${data.bookNo||r.bookNo}\nالموضوع: ${data.subject}\nالجهة: ${data.entity}\nالتاريخ: ${fmtDate(data.bookDate)}`;
+      const caption=`📤 كتاب صادر — العدد ${r.serial}\n${bn(r)}\nالموضوع: ${data.subject}\nالجهة: ${data.entity}\nالتاريخ: ${fmtDate(data.bookDate)}`;
       const nf=await uploadFiles(PENDING,caption); await deleteFiles(REMOVED);
-      if(!data.bookNo) data.bookNo=String(r.serial);
       await DB.update('sadir',r.id,{...data,files:[...KEEP,...nf],updatedAt:Date.now(),updatedBy:S.user.username});
       toast('تم تحديث الكتاب','s');
     } else {
-      const serial=await DB.nextSerial('sadir');
-      if(!data.bookNo) data.bookNo=String(serial);
-      const caption=`📤 كتاب صادر — العدد ${serial}\n${PFX}${data.bookNo}\nالموضوع: ${data.subject}\nالجهة: ${data.entity}\nالتصنيف: ${data.category}\nالتاريخ: ${fmtDate(data.bookDate)}${data.requester?'\nصاحب الطلب: '+data.requester:''}`;
+      const officeId=$('#f_officeId').value;
+      const {n:serial, office}=await DB.allocOffice(officeId);
+      Object.assign(data,{officeId, prefix:office.prefix, bookNo:String(serial)});
+      const caption=`📤 كتاب صادر — العدد ${serial}\n${bn(data)}\n${office.name}\nالموضوع: ${data.subject}\nالجهة: ${data.entity}\nالتصنيف: ${data.category}\nالتاريخ: ${fmtDate(data.bookDate)}${data.requester?'\nصاحب الطلب: '+data.requester:''}`;
       const nf=await uploadFiles(PENDING,caption);
       await DB.add('sadir',{...data,serial,files:nf,createdAt:Date.now(),createdBy:S.user.username});
-      toast(`تم حفظ الكتاب — رقم العدد <b>${serial}</b>`,'s',5000);
+      toast(`تم حفظ الكتاب — رقم الكتاب <b>${esc(bn(data))}</b>`,'s',5000);
+      if(serial===office.end) setTimeout(()=>toast(`⛔ هذا آخر عدد في سلسلة <b>${esc(office.name)}</b> (${office.end}). ${S.user.role==='admin'?'افتح عدداً جديداً من «المكاتب والأعداد».':'يرجى إبلاغ مدير النظام لفتح عدد جديد.'}`,'e',12000),600);
+      else if(serial>=office.warnAt) setTimeout(()=>toast(`⚠ <b>${esc(office.name)}</b> وصل إلى العدد ${serial} — متبقٍّ ${office.end-serial} عدداً فقط. ${S.user.role==='admin'?'يُرجى فتح عدد جديد للمكتب.':'يرجى إبلاغ مدير النظام.'}`,'w',12000),600);
     }
     closeModal();
   }catch(e){ toast('فشل الحفظ: '+esc(e.message),'e',6000); btn.disabled=false; }
@@ -654,12 +706,12 @@ function viewSadir(id){
   const inc=S.warid.filter(w=>w.outId===id).sort((a,b)=>a.serial-b.serial);
   const it=(k,v)=>`<div class="di"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   const ed=can();
-  openModal(`الكتاب الصادر ${esc(PFX+r.bookNo)}`, `
+  openModal(`الكتاب الصادر ${esc(bn(r))}`, `
     <div class="dl">
-      ${it('العدد',`<span class="num">${r.serial}</span>`)}${it('رقم الكتاب',esc(PFX+r.bookNo))}${it('تاريخ الكتاب',fmtDate(r.bookDate))}
+      ${it('العدد',`<span class="num">${r.serial}</span>`)}${it('رقم الكتاب',esc(bn(r)))}${it('مكتب الإصدار',esc(officeName(r.officeId)))}${it('تاريخ الكتاب',fmtDate(r.bookDate))}
       ${it('الحالة',`<span class="b ${statusCls(r.status)}">${esc(r.status)}</span>`)}${it('أيام التأخير',delayCell(r))}${it('تاريخ الاستحقاق',fmtDate(r.dueDate))}
       ${it('التصنيف',esc(r.category))}${it('الجهة',esc(r.entity))}${it('اسم المكتب',esc(r.office||'—'))}
-      ${it('اسم صاحب الطلب',esc(r.requester||'—'))}${it('المسؤول عن المتابعة',esc(r.responsible||'—'))}${it('أُضيف بواسطة',esc(r.createdBy||'—'))}
+      ${it('اسم صاحب الطلب',esc(r.requester||'—'))}${it('أُضيف بواسطة',esc(r.createdBy||'—'))}
     </div>
     <div class="di" style="margin-top:10px">${'<div class="k">الموضوع</div><div class="v">'+esc(r.subject)+'</div>'}</div>
     ${r.notes?`<div class="di" style="margin-top:10px"><div class="k">الملاحظات</div><div class="v" style="white-space:pre-wrap">${esc(r.notes)}</div></div>`:''}
@@ -676,13 +728,13 @@ function viewSadir(id){
 async function delSadir(id){
   const r=S.sadir.find(x=>x.id===id); if(!r) return;
   if(S.warid.some(w=>w.outId===id)) return toast('لا يمكن حذف كتاب صادر مرتبط به وارد — احذف الوارد أولاً','e',5000);
-  if(!await confirmBox(`هل تريد حذف الكتاب الصادر <b>${esc(PFX+r.bookNo)}</b> (العدد ${r.serial}) ومرفقاته نهائياً؟`,'حذف')) return;
+  if(!await confirmBox(`هل تريد حذف الكتاب الصادر <b>${esc(bn(r))}</b> (العدد ${r.serial}) ومرفقاته نهائياً؟`,'حذف')) return;
   loading(true,'جاري الحذف...');
   try{ await deleteFiles(r.files); await DB.remove('sadir',id); closeModal(); toast('تم الحذف','s'); }catch(e){ toast(esc(e.message),'e'); } finally{ loading(false); }
 }
 
 /* ===================== الكتاب الوارد ===================== */
-function findOut(val){ val=String(val||'').replace(/س\s*\.\s*ر\s*\//,'').trim(); if(!val) return null; return S.sadir.find(x=>String(x.bookNo).trim()===val) || null; }
+function findOut(val){ const m=String(val||'').match(/\d+/); if(!m) return null; return S.sadir.find(x=>String(x.bookNo).trim()===m[0]) || null; }
 function formWarid(outId, wid){
   const w = wid ? S.warid.find(x=>x.id===wid) : null;
   const o0 = S.sadir.find(x=>x.id===(w?w.outId:outId));
@@ -690,7 +742,7 @@ function formWarid(outId, wid){
   const next=Math.max(0,...S.warid.map(x=>x.serial||0))+1;
   openModal(w?`تعديل الكتاب الوارد — العدد ${w.serial}`:'إضافة كتاب وارد', `
     <div class="serialbox"><span>رقم عدد الوارد ${w?'':'(يُولَّد تلقائياً عند الحفظ)'}</span><b>${w?w.serial:next}</b></div>
-    <div class="fld"><label>رقم الكتاب الصادر المرتبط <span class="req">*</span></label><div class="pfx"><span>س . ر /</span><input id="w_out" list="dlOut" value="${esc(o0?o0.bookNo:'')}" placeholder="اكتب أو اختر رقم الكتاب الصادر" autocomplete="off"></div></div>
+    <div class="fld"><label>رقم الكتاب الصادر المرتبط <span class="req">*</span></label><div class="pfx"><span>رقم</span><input id="w_out" list="dlOut" value="${esc(o0?o0.bookNo:'')}" placeholder="اكتب أو اختر رقم الكتاب الصادر" autocomplete="off"></div></div>
     <div id="w_prev"></div>
     <div class="g2">
       <div class="fld"><label>رقم الكتاب الوارد</label><input id="w_inBookNo" value="${esc(w?.inBookNo||'')}"></div>
@@ -703,7 +755,7 @@ function formWarid(outId, wid){
   bindFiles();
   const prev=()=>{ const o=findOut($('#w_out').value);
     $('#w_prev').innerHTML = !$('#w_out').value.trim() ? '' : o
-      ? `<div class="prev"><b>العدد ${o.serial} · ${esc(PFX+o.bookNo)}</b> · ${fmtDate(o.bookDate)} · <span class="b ${statusCls(o.status)}">${esc(o.status)}</span><br>الموضوع: ${esc(o.subject)}<br>الجهة: ${esc(o.entity)} · التصنيف: ${esc(o.category)}${o.requester?' · صاحب الطلب: '+esc(o.requester):''}${o.office?' · المكتب: '+esc(o.office):''}</div>`
+      ? `<div class="prev"><b>العدد ${o.serial} · ${esc(bn(o))}</b> · ${fmtDate(o.bookDate)} · <span class="b ${statusCls(o.status)}">${esc(o.status)}</span><br>الموضوع: ${esc(o.subject)}<br>الجهة: ${esc(o.entity)} · التصنيف: ${esc(o.category)}${o.requester?' · صاحب الطلب: '+esc(o.requester):''}${o.office?' · المكتب: '+esc(o.office):''}</div>`
       : `<div class="prev bad">لا يوجد كتاب صادر بهذا الرقم</div>`; };
   $('#w_out').addEventListener('input',prev); prev();
   $('#wSave').onclick=()=>saveWarid(w);
@@ -711,21 +763,21 @@ function formWarid(outId, wid){
 async function saveWarid(w){
   const o=findOut($('#w_out').value);
   if(!o) return toast('يرجى إدخال رقم كتاب صادر صحيح لربط الوارد به','e');
-  const data={ outId:o.id, outBookNo:o.bookNo, inBookNo:$('#w_inBookNo').value.trim(), inDate:$('#w_inDate').value, notes:$('#w_notes').value.trim(), entity:o.entity, subject:o.subject };
+  const data={ outId:o.id, outBookNo:o.bookNo, outPrefix:o.prefix||'', officeId:o.officeId||'', inBookNo:$('#w_inBookNo').value.trim(), inDate:$('#w_inDate').value, notes:$('#w_notes').value.trim(), entity:o.entity, subject:o.subject };
   const markDone = !w && $('#w_done')?.checked;
   const btn=$('#wSave'); btn.disabled=true; loading(true,'جاري الحفظ...');
   try{
     if(w){
-      const nf=await uploadFiles(PENDING,`📥 كتاب وارد — العدد ${w.serial}\nرقم الوارد: ${data.inBookNo||'—'}\nرداً على: ${PFX}${o.bookNo}\nالموضوع: ${o.subject}`);
+      const nf=await uploadFiles(PENDING,`📥 كتاب وارد — العدد ${w.serial}\nرقم الوارد: ${data.inBookNo||'—'}\nرداً على: ${bn(o)}\nالموضوع: ${o.subject}`);
       await deleteFiles(REMOVED);
       await DB.update('warid',w.id,{...data,files:[...KEEP,...nf],updatedAt:Date.now(),updatedBy:S.user.username});
       toast('تم تحديث الوارد','s');
     } else {
       const serial=await DB.nextSerial('warid');
-      const nf=await uploadFiles(PENDING,`📥 كتاب وارد — العدد ${serial}\nرقم الوارد: ${data.inBookNo||'—'}\nرداً على: ${PFX}${o.bookNo}\nالموضوع: ${o.subject}\nالجهة: ${o.entity}\nالتاريخ: ${fmtDate(data.inDate)}`);
+      const nf=await uploadFiles(PENDING,`📥 كتاب وارد — العدد ${serial}\nرقم الوارد: ${data.inBookNo||'—'}\nرداً على: ${bn(o)}\nالموضوع: ${o.subject}\nالجهة: ${o.entity}\nالتاريخ: ${fmtDate(data.inDate)}`);
       await DB.add('warid',{...data,serial,files:nf,createdAt:Date.now(),createdBy:S.user.username});
       if(markDone && o.status!=='منجز') await DB.update('sadir',o.id,{status:'منجز',updatedAt:Date.now(),updatedBy:S.user.username});
-      toast(`تم حفظ الوارد — رقم العدد <b>${serial}</b> ومرتبط بـ ${esc(PFX+o.bookNo)}`,'s',5000);
+      toast(`تم حفظ الوارد — رقم العدد <b>${serial}</b> ومرتبط بـ ${esc(bn(o))}`,'s',5000);
     }
     closeModal();
   }catch(e){ toast('فشل الحفظ: '+esc(e.message),'e',6000); btn.disabled=false; }
@@ -741,11 +793,11 @@ function viewWarid(id){
     ${w.notes?`<div class="di" style="margin-top:10px"><div class="k">الملاحظات</div><div class="v" style="white-space:pre-wrap">${esc(w.notes)}</div></div>`:''}
     <div class="sec">مرفقات الوارد</div>${filesHTML(w.files)}
     <div class="sec">الكتاب الصادر المرتبط</div>
-    ${o?`<div class="dl">${it('العدد',o.serial)}${it('رقم الكتاب',esc(PFX+o.bookNo))}${it('تاريخ الكتاب',fmtDate(o.bookDate))}${it('الحالة',`<span class="b ${statusCls(o.status)}">${esc(o.status)}</span>`)}
-      ${it('الجهة',esc(o.entity))}${it('التصنيف',esc(o.category))}${it('صاحب الطلب',esc(o.requester||'—'))}${it('المسؤول',esc(o.responsible||'—'))}</div>
+    ${o?`<div class="dl">${it('العدد',o.serial)}${it('رقم الكتاب',esc(bn(o)))}${it('تاريخ الكتاب',fmtDate(o.bookDate))}${it('الحالة',`<span class="b ${statusCls(o.status)}">${esc(o.status)}</span>`)}
+      ${it('الجهة',esc(o.entity))}${it('التصنيف',esc(o.category))}${it('صاحب الطلب',esc(o.requester||'—'))}</div>
       <div class="di" style="margin-top:10px"><div class="k">الموضوع</div><div class="v">${esc(o.subject)}</div></div>
       <div style="margin-top:10px"><button class="btn btn-o btn-s" onclick="viewSadir('${o.id}')">عرض الصادر كاملاً مع كل الوارد ←</button></div>`
-      :`<div class="muted">الكتاب الصادر (${esc(PFX+w.outBookNo)}) غير موجود</div>`}`,
+      :`<div class="muted">الكتاب الصادر (${esc((w.outPrefix||'')+' / '+w.outBookNo)}) غير موجود</div>`}`,
     (ed?`<button class="btn btn-p" onclick="formWarid(null,'${w.id}')">تعديل</button><button class="btn btn-d" onclick="delWarid('${w.id}')">حذف</button>`:'')+`<button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
 }
 async function delWarid(id){
@@ -762,11 +814,11 @@ $('#bXls').onclick=()=>{
   let rows, name;
   if(S.tab==='sadir'){
     rows=filterSadir().map(r=>{ const inc=S.warid.filter(w=>w.outId===r.id); const d=daysSince(r.bookDate);
-      return {'العدد':r.serial,'رقم الكتاب':PFX+r.bookNo,'تاريخ الكتاب':fmtDate(r.bookDate),'الموضوع':r.subject,'الجهة':r.entity,'التصنيف':r.category,'اسم المكتب':r.office||'','اسم صاحب الطلب':r.requester||'','المسؤول عن المتابعة':r.responsible||'','الحالة':r.status,'تاريخ الاستحقاق':fmtDate(r.dueDate),'الأيام المنقضية':d??'','متأخر':isLate(r)?`نعم (${d-LATE_DAYS} يوم)`:'لا','عدد الوارد':inc.length,'الكتب الواردة المرتبطة':inc.map(w=>`${w.inBookNo||'عدد '+w.serial} (${fmtDate(w.inDate)})`).join(' ، '),'عدد المرفقات':(r.files||[]).length,'الملاحظات':r.notes||''}; });
+      return {'العدد':r.serial,'رقم الكتاب':bn(r),'مكتب الإصدار':officeName(r.officeId),'تاريخ الكتاب':fmtDate(r.bookDate),'الموضوع':r.subject,'الجهة':r.entity,'التصنيف':r.category,'اسم المكتب':r.office||'','اسم صاحب الطلب':r.requester||'','الحالة':r.status,'تاريخ الاستحقاق':fmtDate(r.dueDate),'الأيام المنقضية':d??'','متأخر':isLate(r)?`نعم (${d-LATE_DAYS} يوم)`:'لا','عدد الوارد':inc.length,'الكتب الواردة المرتبطة':inc.map(w=>`${w.inBookNo||'عدد '+w.serial} (${fmtDate(w.inDate)})`).join(' ، '),'عدد المرفقات':(r.files||[]).length,'الملاحظات':r.notes||''}; });
     name='الصادر';
   } else {
     rows=filterWarid().map(w=>{ const o=S.sadir.find(x=>x.id===w.outId)||{};
-      return {'العدد':w.serial,'رقم الكتاب الوارد':w.inBookNo||'','تاريخ الوارد':fmtDate(w.inDate),'رقم الكتاب الصادر':PFX+(o.bookNo||w.outBookNo),'عدد الصادر':o.serial||'','الموضوع':o.subject||w.subject||'','الجهة':o.entity||w.entity||'','التصنيف':o.category||'','صاحب الطلب':o.requester||'','حالة الصادر':o.status||'','عدد المرفقات':(w.files||[]).length,'الملاحظات':w.notes||''}; });
+      return {'العدد':w.serial,'رقم الكتاب الوارد':w.inBookNo||'','تاريخ الوارد':fmtDate(w.inDate),'رقم الكتاب الصادر':o.bookNo?bn(o):(w.outPrefix||'')+' / '+w.outBookNo,'مكتب الإصدار':officeName(o.officeId),'عدد الصادر':o.serial||'','الموضوع':o.subject||w.subject||'','الجهة':o.entity||w.entity||'','التصنيف':o.category||'','صاحب الطلب':o.requester||'','حالة الصادر':o.status||'','عدد المرفقات':(w.files||[]).length,'الملاحظات':w.notes||''}; });
     name='الوارد';
   }
   if(!rows.length) return toast('لا توجد بيانات للتصدير','w');
@@ -782,25 +834,29 @@ $('#bUsers').onclick=usersModal;
 function usersModal(){
   const rows=[...S.users].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).map(u=>`<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.name||'')}</td>
     <td><select onchange="setRole('${u.id}',this.value)" ${u.id===S.user.id?'disabled':''}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td>
+    <td>${u.role==='admin'?'<span class="muted">كل المكاتب</span>':`<select onchange="setOffice('${u.id}',this.value)">${officeOpts(u.officeId)}</select>`}</td>
     <td>${u.active===false?'<span class="b b-late">موقوف</span>':'<span class="b b-done">فعّال</span>'}</td>
     <td><div class="acts"><button class="btn btn-o btn-s" onclick="resetPass('${u.id}')">كلمة مرور</button>${u.id!==S.user.id?`<button class="btn btn-o btn-s" onclick="toggleUser('${u.id}')">${u.active===false?'تفعيل':'إيقاف'}</button><button class="btn btn-d btn-s" onclick="delUser('${u.id}')">حذف</button>`:''}</div></td></tr>`).join('');
   openModal('إدارة المستخدمين',`
-    <div class="tw" style="box-shadow:none;border:1px solid var(--bd)"><table class="utbl"><thead><tr><th>اسم المستخدم</th><th>الاسم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tw" style="box-shadow:none;border:1px solid var(--bd)"><table class="utbl"><thead><tr><th>اسم المستخدم</th><th>الاسم</th><th>الصلاحية</th><th>المكتب</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="sec">إضافة مستخدم جديد</div>
     <div class="g2">
       <div class="fld"><label>اسم المستخدم (بالإنكليزي)</label><input id="u_user" autocomplete="off"></div>
       <div class="fld"><label>الاسم الكامل</label><input id="u_name"></div>
       <div class="fld"><label>كلمة المرور</label><input id="u_pass" type="text" autocomplete="off"></div>
+      <div class="fld"><label>المكتب</label><select id="u_office">${officeOpts('')}</select><div class="hint">الموظف يرى كتب مكتبه فقط ويسجّل بأعداده. مدير النظام يرى كل المكاتب.</div></div>
       <div class="fld"><label>الصلاحية</label><select id="u_role"><option value="viewer">اطلاع (عرض وبحث وتصدير فقط)</option><option value="editor">محرر (إضافة وتعديل وحذف)</option><option value="admin">مدير النظام (+ إدارة المستخدمين)</option></select></div>
     </div>`,
     `<button class="btn btn-p" onclick="addUser()">＋ إضافة المستخدم</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
 }
+function officeOpts(sel){ return `<option value="all" ${sel==='all'?'selected':''}>كل المكاتب (اطلاع شامل)</option>`+S.offices.map(o=>`<option value="${o.id}" ${sel===o.id?'selected':''}>${esc(o.name)}</option>`).join(''); }
+async function setOffice(id,officeId){ await DB.update('users',id,{officeId}); toast('تم تغيير المكتب','s'); }
 async function addUser(){
-  const username=$('#u_user').value.trim().toLowerCase(), name=$('#u_name').value.trim(), pass=$('#u_pass').value, role=$('#u_role').value;
+  const username=$('#u_user').value.trim().toLowerCase(), name=$('#u_name').value.trim(), pass=$('#u_pass').value, role=$('#u_role').value, officeId=$('#u_office').value;
   if(!/^[a-z0-9._-]{3,}$/.test(username)) return toast('اسم المستخدم: 3 أحرف إنكليزية أو أرقام على الأقل','e');
   if(pass.length<4) return toast('كلمة المرور 4 أحرف على الأقل','e');
   if(S.users.some(u=>u.username===username)) return toast('اسم المستخدم موجود مسبقاً','e');
-  await DB.add('users',{username,name,role,pass:await hash(pass),active:true,createdAt:Date.now()});
+  await DB.add('users',{username,name,role,officeId,pass:await hash(pass),active:true,createdAt:Date.now()});
   toast('تمت إضافة المستخدم','s'); setTimeout(usersModal,150);
 }
 async function setRole(id,role){ await DB.update('users',id,{role}); toast('تم تغيير الصلاحية','s'); }
@@ -843,6 +899,55 @@ $('#bSettings').onclick=()=>{
   if($('#drSave')) $('#drSave').onclick=async()=>{ await DB.set('meta','settings',{driveUrl:$('#dr_url').value.trim(),driveKey:$('#dr_key').value.trim()}); toast('تم حفظ الإعدادات','s'); closeModal(); };
 };
 
+/* ===================== المكاتب والأعداد ===================== */
+$('#bOffices').onclick=officesModal;
+function officesModal(){
+  const rows=S.offices.map(o=>{ const last=offLast(o), rem=o.end-last, st=last>=o.end?'<span class="b b-late">انتهت</span>':last>=o.warnAt?'<span class="b b-wip">قاربت على الانتهاء</span>':'<span class="b b-done">فعّالة</span>';
+    return `<tr><td><b>${esc(o.name)}</b></td><td class="bn">${esc(o.prefix)} / العدد</td><td>${o.start} – ${o.end}</td><td>${o.warnAt}</td><td class="num">${last>=o.start?last:'—'}</td><td>${rem}</td><td>${st}</td>
+    <td><div class="acts"><button class="btn btn-p btn-s" onclick="newRange('${o.id}')">فتح عدد جديد</button><button class="btn btn-o btn-s" onclick="editOffice('${o.id}')">تعديل</button></div></td></tr>`; }).join('');
+  openModal('المكاتب وسلاسل الأعداد',`
+    <div class="tw" style="box-shadow:none;border:1px solid var(--bd)"><table class="utbl" style="min-width:760px"><thead><tr><th>المكتب</th><th>صيغة الرقم</th><th>السلسلة</th><th>التنبيه عند</th><th>آخر عدد</th><th>المتبقي</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="hint" style="margin-top:10px;line-height:1.9">كل مكتب يسجّل كتبه بأعداد سلسلته فقط، ولا يمكن تجاوز نهاية السلسلة. عند الوصول إلى عدد التنبيه يظهر إشعار للمدير ولموظفي المكتب.<br>«فتح عدد جديد» يبدأ سلسلة جديدة للمكتب؛ الكتب السابقة تبقى بأرقامها كما هي.</div>`,
+    `<button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
+}
+function overlaps(id,start,end){ return S.offices.find(o=>o.id!==id && start<=o.end && end>=o.start) || S._sadir.find(r=>r.officeId!==id && +r.bookNo>=start && +r.bookNo<=end); }
+function newRange(id){
+  const o=S.offices.find(x=>x.id===id); const maxEnd=Math.max(...S.offices.map(x=>x.end)); const st=maxEnd+1, en=maxEnd+500;
+  openModal(`فتح عدد جديد — ${esc(o.name)}`,`
+    <div class="prev">السلسلة الحالية: <b>${o.start} – ${o.end}</b> · آخر عدد مستخدم: <b>${offLast(o)>=o.start?offLast(o):'لا يوجد'}</b></div>
+    <div class="g2">
+      <div class="fld"><label>يبدأ من العدد</label><input type="number" id="r_start" value="${st}"></div>
+      <div class="fld"><label>ينتهي بالعدد</label><input type="number" id="r_end" value="${en}"></div>
+      <div class="fld"><label>التنبيه عند الوصول إلى</label><input type="number" id="r_warn" value="${en-50}"></div>
+    </div>
+    <div class="hint">اقتراح تلقائي: يبدأ بعد آخر عدد في كل المكاتب حتى لا تتكرر الأرقام.</div>`,
+    `<button class="btn btn-p" id="rSave">فتح السلسلة الجديدة</button><button class="btn btn-o" onclick="officesModal()">رجوع</button>`,'sm');
+  $('#r_end').oninput=()=>{ $('#r_warn').value=(+$('#r_end').value||0)-50; };
+  $('#rSave').onclick=async()=>{
+    const start=+$('#r_start').value, end=+$('#r_end').value, warnAt=+$('#r_warn').value;
+    if(!(start>0&&end>=start)) return toast('أدخل بداية ونهاية صحيحتين','e');
+    if(!(warnAt>=start&&warnAt<=end)) return toast('عدد التنبيه يجب أن يكون بين البداية والنهاية','e');
+    const c=overlaps(id,start,end); if(c) return toast(`السلسلة تتداخل مع ${esc(c.name||officeName(c.officeId))} — اختر أعداداً أخرى`,'e',6000);
+    if(start<=o.end && S._sadir.some(r=>r.officeId===id && +r.bookNo>=start && +r.bookNo<=end)) return toast('هذه الأعداد مستخدمة سابقاً في المكتب نفسه','e');
+    if(!await confirmBox(`فتح سلسلة جديدة لـ <b>${esc(o.name)}</b> من <b>${start}</b> إلى <b>${end}</b>؟<br>أول كتاب جديد سيكون <b>${esc(o.prefix)} / ${start}</b>.`,'فتح',false)) return;
+    const history=[...(o.history||[]),{start:o.start,end:o.end,last:offLast(o),closedAt:Date.now(),by:S.user.username}];
+    await DB.update('offices',id,{start,end,warnAt,last:start-1,history});
+    toast(`تم فتح عدد جديد لـ ${esc(o.name)}: ${start} – ${end}`,'s',6000); setTimeout(officesModal,200);
+  };
+}
+function editOffice(id){
+  const o=S.offices.find(x=>x.id===id);
+  openModal(`تعديل — ${esc(o.name)}`,`
+    <div class="fld"><label>اسم المكتب</label><input id="o_name" value="${esc(o.name)}"></div>
+    <div class="fld"><label>بادئة رقم الكتاب</label><input id="o_prefix" value="${esc(o.prefix)}"><div class="hint">مثال: م.ر — يظهر الرقم بصيغة «م.ر / 15». التغيير يسري على الكتب الجديدة فقط.</div></div>
+    <div class="fld"><label>التنبيه عند الوصول إلى</label><input type="number" id="o_warn" value="${o.warnAt}"></div>`,
+    `<button class="btn btn-p" id="oSave">حفظ</button><button class="btn btn-o" onclick="officesModal()">رجوع</button>`,'sm');
+  $('#oSave').onclick=async()=>{ const name=$('#o_name').value.trim(), prefix=$('#o_prefix').value.trim(), warnAt=+$('#o_warn').value;
+    if(!name||!prefix) return toast('الاسم والبادئة مطلوبان','e');
+    if(!(warnAt>=o.start&&warnAt<=o.end)) return toast(`عدد التنبيه يجب أن يكون بين ${o.start} و ${o.end}`,'e');
+    await DB.update('offices',id,{name,prefix,warnAt}); toast('تم الحفظ','s'); setTimeout(officesModal,200); };
+}
+
 /* ===================== التشغيل ===================== */
 (async function boot(){
   if(DB.mode==='local') $('#demoNote').classList.remove('hidden');
@@ -851,11 +956,16 @@ $('#bSettings').onclick=()=>{
     S.users=list;
     if(!list.length && !S.creatingAdmin){ S.creatingAdmin=true; await DB.set('users','admin',{username:'admin',name:'مدير النظام',role:'admin',pass:await hash('123456'),active:true,createdAt:Date.now()}); return; }
     S.ready.users=true;
-    if(S.user){ const me=list.find(u=>u.id===S.user.id); if(!me||me.active===false) return $('#bOut').click(); S.user=me; }
+    if(S.user){ const me=list.find(u=>u.id===S.user.id); if(!me||me.active===false) return $('#bOut').click(); S.user=me; applyScope(); render(); }
     else { const sid=ss('sw_uid'); const me=sid&&list.find(u=>u.id===sid&&u.active!==false); if(me) enter(me); }
   });
-  DB.subscribe('sadir', list=>{ S.sadir=list; render(); clearTimeout(S.lt); S.lt=setTimeout(lateAlert,1200); });
-  DB.subscribe('warid', list=>{ S.warid=list; render(); });
+  DB.subscribe('offices', async list=>{
+    if(!list.length && !S.seedingOffices){ S.seedingOffices=true; for(const o of DEFAULT_OFFICES){ const {id,...d}=o; await DB.set('offices',id,{...d,last:d.start-1,createdAt:Date.now()}); } return; }
+    S.offices=list.sort((a,b)=>(a.order||0)-(b.order||0)); if(S.user){ render(); setTimeout(officeAlert,300); }
+    if($('#ov') && $('#ov').querySelector('h3')?.textContent==='المكاتب وسلاسل الأعداد') officesModal();
+  });
+  DB.subscribe('sadir', list=>{ S._sadir=list; applyScope(); render(); clearTimeout(S.lt); S.lt=setTimeout(lateAlert,1200); });
+  DB.subscribe('warid', list=>{ S._warid=list; applyScope(); render(); });
   DB.subscribe('meta', list=>{ S.settings=list.find(x=>x.id==='settings')||{}; });
 })();
 </script>
