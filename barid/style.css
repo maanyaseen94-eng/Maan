@@ -104,3 +104,28 @@ footer a.wa{color:#1d7a4f;font-weight:700;text-decoration:none}
 .gal.g3{grid-template-columns:1fr 1fr 1fr}
 .gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin:0;cursor:zoom-in;max-height:none}
 .gal.g1 img{aspect-ratio:auto;max-height:360px}
+/* تتبع المراحل */
+.trk-sum{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:end;background:linear-gradient(135deg,#6e1a2f,#8c2840);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:16px}
+.trk-sum span{display:block;font-size:12px;opacity:.8}
+.trk-sum b{font-size:16px}
+.trk-eta{text-align:left}
+.trk-eta b{color:#f0cd7a;font-size:14px}
+.trk-bar{grid-column:1/-1;height:8px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;grid-row:2;margin-left:44px}
+.trk-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f0cd7a,#d6b04a);transition:width .8s}
+.trk-pct{grid-row:2;grid-column:1/-1;justify-self:end;font-size:12px;font-weight:700;color:#f0cd7a;line-height:8px}
+.trk{list-style:none;margin:0;padding:0}
+.trk li{position:relative;padding:0 38px 18px 0;min-height:44px}
+.trk li::before{content:"";position:absolute;right:12px;top:26px;bottom:-2px;width:3px;border-radius:3px;background:var(--line)}
+.trk li.ok::before{background:var(--green2)}
+.trk li:last-child::before{display:none}
+.trk .dot{position:absolute;right:0;top:0;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2.5px solid var(--line);color:#fff;box-sizing:border-box}
+.trk .dot svg{width:13px;height:13px}
+.trk li.ok .dot{background:var(--green2);border-color:var(--green2)}
+.trk li.cur .dot{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 6px rgba(185,138,46,.2);animation:pulse 2s infinite}
+.trk .st{font-weight:700;padding-top:3px}
+.trk li.next .st{color:var(--muted);font-weight:600}
+.trk .st em{font-style:normal;font-size:11px;background:var(--gold);color:#fff;border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:2px}
+.trk .when{font-size:12px;color:var(--muted)}
+.trk li.cur .when{color:var(--gold);font-weight:700}
+.trk .loc{font-size:13px;color:var(--green2);font-weight:700}
+.trk .note{font-size:13px;background:var(--bg);border-radius:10px;padding:6px 10px;margin-top:5px}

@@ -71,6 +71,7 @@
 
 <script type="module">
 import * as D from "./data.js";
+import { STAGE_PRESETS } from "./config.js";
 
 const $ = (s) => document.querySelector(s);
 if (D.isDemo) $("#demo").classList.remove("hide");
@@ -117,6 +118,48 @@ $("#f").onsubmit = async (e) => {
   btn.disabled = false; btn.textContent = "عرض تفاصيل الكتاب";
 };
 
+
+/* تتبع المراحل (مثل تطبيقات التوصيل) */
+// أسماء المراحل القديمة ← الجديدة (للكتب المسجلة سابقاً)
+const OLD = { "استلام الطلب في المكتب": 0, "صدور الكتاب": 1, "إرسال الكتاب إلى الجهة المعنية": 2,
+  "قيد المعالجة لدى الجهة": 3, "متابعة من مكتب النائب": 3, "ورود الإجابة": 4, "إكمال الطلب": 5 };
+const presetIdx = (t) => { const i = STAGE_PRESETS.indexOf(t); return i >= 0 ? i : (t in OLD && OLD[t] < STAGE_PRESETS.length ? OLD[t] : -1); };
+function stageLabel(i, title, l) {
+  if (i === 1 && l.number) return `صدر كتاب بالعدد ${l.number}`;
+  if (i === 2 && l.destination) return `وصل الكتاب إلى ${l.destination}`;
+  return i >= 0 ? STAGE_PRESETS[i] : title;
+}
+function buildTrack(stages, done) {
+  const steps = STAGE_PRESETS.map((t, i) => ({ title: t, ord: i, idx: i, rec: null }));
+  let last = -1, curOrd = -1, extra = 0;
+  stages.forEach((s) => {
+    const i = presetIdx(s.title);
+    if (i >= 0) { steps[i].rec = s; last = i; curOrd = i; }
+    else { extra++; const o = last + 0.01 * extra; steps.push({ title: s.title, ord: o, idx: -1, rec: s }); curOrd = o; }
+  });
+  steps.sort((a, b) => a.ord - b.ord);
+  let curPos = steps.findIndex((x) => x.ord === curOrd);
+  if (curPos < 0) curPos = 0;
+  if (done) curPos = steps.length - 1;
+  return { steps, curPos };
+}
+function trackItem(st, i, curPos, done, l) {
+  const r = st.rec;
+  const state = done || i < curPos ? "ok" : i === curPos ? "cur" : "next";
+  let when = "";
+  if (r?.date) when = D.fmtDate(r.date);
+  else if (state === "ok") when = "تمّت";
+  else if (state === "next" && st.idx === STAGE_PRESETS.length - 1 && l.expectedDate) when = "متوقع: " + D.fmtDate(l.expectedDate);
+  else if (state === "next") when = "بانتظار";
+  return `<li class="${state}">
+    <span class="dot">${state === "cur" ? ICON_FLAG : state === "ok" ? ICON_OK : ""}</span>
+    <div class="st">${D.esc(stageLabel(st.idx, st.title, l))}${state === "cur" ? ' <em>الآن</em>' : ""}</div>
+    <div class="when">${when}</div>
+    ${r?.location && state !== "next" ? `<div class="loc">${D.esc(r.location)}</div>` : ""}
+    ${r?.note && state !== "next" ? `<div class="note">${D.esc(r.note)}</div>` : ""}
+  </li>`;
+}
+
 function renderLetter(l) {
   const t = D.today();
   const done = l.status === "done";
@@ -124,25 +167,10 @@ function renderLetter(l) {
   const badge = done ? '<span class="badge">مكتمل</span>'
     : late ? '<span class="badge late">تجاوز الموعد المتوقع</span>'
     : '<span class="badge active">قيد المتابعة</span>';
-  const stages = l.stages || [];
+  const stages = [...(l.stages || [])].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
   const cur = stages[stages.length - 1];
-  let items = stages.map((s, i) => {
-    const isCur = !done && i === stages.length - 1;
-    return `<li class="${isCur ? "cur" : ""}">
-      <span class="dot">${isCur ? ICON_FLAG : ICON_OK}</span>
-      <div class="st">${D.esc(s.title)}</div>
-      ${s.location ? `<div class="loc">${D.esc(s.location)}</div>` : ""}
-      <div class="when">${D.fmtDate(s.date)}</div>
-      ${s.note ? `<div class="note">${D.esc(s.note)}</div>` : ""}
-    </li>`;
-  }).join("");
-  if (!done && l.expectedDate) {
-    const left = D.daysBetween(t, l.expectedDate);
-    const txt = left > 0 ? `بعد ${left} يوم تقريباً` : left === 0 ? "اليوم" : "قيد المتابعة الحثيثة من المكتب";
-    items += `<li class="future"><span class="dot">${ICON_FLAG}</span>
-      <div class="st">الإكمال المتوقع</div>
-      <div class="when">${D.fmtDate(l.expectedDate)} — ${txt}</div></li>`;
-  }
+  const trk = buildTrack(stages, done);
+  const pct = done ? 100 : Math.max(8, Math.round((trk.curPos + 1) / trk.steps.length * 100));
   return `<article class="card">
     <div class="letter-head">
       <div><div class="t">${D.esc(l.type || "كتاب")}${l.number ? ` · العدد ${D.esc(l.number)}` : ""}</div>
@@ -152,12 +180,17 @@ function renderLetter(l) {
     <div class="facts">
       <div><b>الجهة المرسل إليها</b><span>${D.esc(l.destination || "—")}</span></div>
       <div><b>مكان الكتاب الآن</b><span>${D.esc(done ? "مكتمل" : (cur?.location || "مكتب النائب"))}</span></div>
-      <div><b>التاريخ المتوقع للإكمال</b><span>${done ? "تم الإنجاز" : D.fmtDate(l.expectedDate)}</span></div>
     </div>
     ${l.imageId ? `<button class="btn ghost sm imgbtn" data-img="${D.esc(l.imageId)}" style="margin-bottom:14px">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
       عرض صورة الكتاب${l.pages > 1 ? ` (${l.pages} صفحات)` : ""}</button><div class="pages"></div>` : ""}
-    <ul class="tl">${items || '<li class="cur"><span class="dot"></span><div class="st">تم تسجيل الطلب</div></li>'}</ul>
+    <div class="trk-sum">
+      <div class="trk-now"><span>${done ? "تم إنجاز الطلب" : "المرحلة الحالية"}</span><b>${D.esc(done ? "مكتمل ✓" : (cur ? stageLabel(presetIdx(cur.title), cur.title, l) : "تم تسجيل الطلب"))}</b></div>
+      <div class="trk-eta"><span>${done ? "تاريخ الإنجاز" : "الإكمال المتوقع"}</span><b>${done ? D.fmtDate(cur?.date) : (l.expectedDate ? D.fmtDate(l.expectedDate) : "—")}</b></div>
+      <div class="trk-bar"><i style="width:${pct}%"></i></div>
+      <div class="trk-pct">${pct}%</div>
+    </div>
+    <ol class="trk">${trk.steps.map((st, i) => trackItem(st, i, trk.curPos, done, l)).join("")}</ol>
   </article>`;
 }
 

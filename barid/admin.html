@@ -115,9 +115,8 @@
           <div id="stages"></div>
           <div style="border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:8px">
             <label style="margin-top:0">إضافة مرحلة</label>
-            <input id="s_title" placeholder="عنوان المرحلة" list="presets">
-            <datalist id="presets"></datalist>
-            <div class="chips" id="presetChips"></div>
+            <select id="s_title"><option value="">— اختر المرحلة —</option></select>
+            <input id="s_other" class="hide" placeholder="اكتب عنوان المرحلة" style="margin-top:8px">
             <div class="row">
               <div><label>مكان الكتاب</label><input id="s_loc" placeholder="مثال: مكتب المدير العام"></div>
               <div><label>التاريخ</label><input id="s_date" type="date"></div>
@@ -245,11 +244,9 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((b) => (b.onclick = 
 /* ---------- الكتب ---------- */
 let letters = [], filter = "all", cur = null, oldKeys = [], pages = [], pagesChanged = false;
 LETTER_TYPES.forEach((t) => $("#l_type").insertAdjacentHTML("beforeend", `<option>${t.name}</option>`));
-STAGE_PRESETS.forEach((p) => {
-  $("#presets").insertAdjacentHTML("beforeend", `<option value="${p}">`);
-  $("#presetChips").insertAdjacentHTML("beforeend", `<button type="button" class="chip">${p}</button>`);
-});
-$("#presetChips").onclick = (e) => { if (e.target.matches(".chip")) $("#s_title").value = e.target.textContent; };
+STAGE_PRESETS.forEach((p) => $("#s_title").insertAdjacentHTML("beforeend", `<option>${p}</option>`));
+$("#s_title").insertAdjacentHTML("beforeend", `<option value="__other">أخرى (كتابة يدوية)…</option>`);
+$("#s_title").onchange = () => { const o = $("#s_title").value === "__other"; $("#s_other").classList.toggle("hide", !o); if (o) $("#s_other").focus(); };
 
 const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const statusOf = (l) => l.status === "done" ? "done" : (l.expectedDate && l.expectedDate < D.today() ? "late" : "active");
@@ -285,7 +282,7 @@ function openEditor(l) {
   const t = D.today();
   cur = l ? structuredClone(l) : { date: t, type: LETTER_TYPES[0].name, status: "active",
     expectedDate: addDays(t, LETTER_TYPES[0].days),
-    stages: [{ id: D.uid(), title: "صدور الكتاب", location: "مكتب النائب", date: t, note: "" }] };
+    stages: [{ id: D.uid(), title: "صدر كتاب بالعدد", location: "مكتب النائب", date: t, note: "" }] };
   oldKeys = l?.keys || [];
   $("#lfTitle").textContent = l ? "تعديل الكتاب" : "كتاب جديد";
   $("#l_name").value = cur.citizenName || ""; $("#l_phone").value = cur.phone || "";
@@ -293,7 +290,7 @@ function openEditor(l) {
   $("#l_type").value = cur.type; $("#l_dest").value = cur.destination || "";
   $("#l_subject").value = cur.subject || ""; $("#l_expected").value = cur.expectedDate || "";
   $("#l_status").value = cur.status || "active";
-  $("#s_title").value = ""; $("#s_loc").value = ""; $("#s_note").value = ""; $("#s_date").value = t;
+  $("#s_title").value = ""; $("#s_other").value = ""; $("#s_other").classList.add("hide"); $("#s_loc").value = ""; $("#s_note").value = ""; $("#s_date").value = t;
   $("#lfMsg").innerHTML = "";
   $("#delBtn").classList.toggle("hide", !l); updateWa();
   pages = []; pagesChanged = false; $("#l_img").value = ""; renderThumbs();
@@ -330,10 +327,12 @@ function renderStages() {
 }
 $("#stages").onclick = (e) => { const id = e.target.dataset.del; if (id) { cur.stages = cur.stages.filter((s) => s.id !== id); renderStages(); } };
 $("#addStage").onclick = () => {
-  const title = $("#s_title").value.trim(); if (!title) return $("#s_title").focus();
+  const sel = $("#s_title").value;
+  const title = sel === "__other" ? $("#s_other").value.trim() : sel;
+  if (!title) return (sel === "__other" ? $("#s_other") : $("#s_title")).focus();
   cur.stages.push({ id: D.uid(), title, location: $("#s_loc").value.trim(), date: $("#s_date").value || D.today(), note: $("#s_note").value.trim() });
-  if (title === "إكمال الطلب") $("#l_status").value = "done";
-  $("#s_title").value = ""; $("#s_loc").value = ""; $("#s_note").value = ""; renderStages();
+  if (title === STAGE_PRESETS[STAGE_PRESETS.length - 1] || title === "إكمال الطلب") $("#l_status").value = "done";
+  $("#s_title").value = ""; $("#s_other").value = ""; $("#s_other").classList.add("hide"); $("#s_loc").value = ""; $("#s_note").value = ""; renderStages();
 };
 
 function updateWa() {
