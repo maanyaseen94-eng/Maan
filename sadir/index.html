@@ -410,6 +410,19 @@ function filesHTML(list){
 const S = { user:null, users:[], sadir:[], warid:[], _sadir:[], _warid:[], offices:[], settings:{}, tab:'sadir', page:{sadir:1,warid:1},
   filters:{sadir:{},warid:{}}, showAdv:false, ready:{users:false}, lateShown:false };
 const can = () => S.user && (S.user.role==='admin'||S.user.role==='editor');
+/* صلاحيات التعديل والحذف: المدير له كل الصلاحيات، والمحرر يعدّل فقط خلال ساعتين من إضافة الكتاب ولا يحذف */
+const EDIT_WINDOW = 2*60*60*1000;
+const isAdmin = () => !!S.user && S.user.role==='admin';
+const canDel = () => isAdmin();
+const editLeft = r => r && r.createdAt ? EDIT_WINDOW-(Date.now()-r.createdAt) : 0;
+const canEdit = r => isAdmin() || (can() && editLeft(r)>0);
+function leftTxt(r){ const m=Math.ceil(editLeft(r)/60000); return m>=60?`${Math.floor(m/60)} س ${m%60} د`:`${m} د`; }
+function editLockMsg(){ return 'انتهت مهلة التعديل (ساعتان من إضافة الكتاب) — التعديل الآن لمدير النظام فقط'; }
+function actBtns(kind,id,rec){
+  const ed = canEdit(rec) ? `<button class="btn btn-o btn-s" onclick="${kind==='s'?`formSadir('${id}')`:`formWarid(null,'${id}')`}" ${!isAdmin()?`title="متبقٍّ للتعديل: ${leftTxt(rec)}"`:''}>تعديل</button>` : '';
+  const del = canDel() ? `<button class="btn btn-d btn-s" onclick="${kind==='s'?'delSadir':'delWarid'}('${id}')">حذف</button>` : '';
+  return ed+del;
+}
 const isAll = () => S.user && (S.user.role==='admin' || !S.user.officeId || S.user.officeId==='all');
 const myOffices = () => isAll() ? S.offices : S.offices.filter(o=>o.id===S.user.officeId);
 function applyScope(){
@@ -588,7 +601,7 @@ function renderTable(){
       <td>${delayCell(r)}</td>
       <td>${ni?`<span class="b b-in">${ni} وارد</span>`:'<span class="muted">—</span>'}</td>
       <td>${(r.files||[]).length||'—'}</td>
-      <td onclick="event.stopPropagation()"><div class="acts"><button class="btn btn-o btn-s" onclick="viewSadir('${r.id}')">عرض</button>${ed?`<button class="btn btn-o btn-s" onclick="formSadir('${r.id}')">تعديل</button><button class="btn btn-d btn-s" onclick="delSadir('${r.id}')">حذف</button>`:''}</div></td></tr>`; }).join('')
+      <td onclick="event.stopPropagation()"><div class="acts"><button class="btn btn-o btn-s" onclick="viewSadir('${r.id}')">عرض</button>${actBtns('s',r.id,r)}</div></td></tr>`; }).join('')
     :`<tr><td colspan="15" class="empty">لا توجد كتب صادرة مطابقة</td></tr>`)+'</tbody>';
   } else {
     $('#tbl').innerHTML=`<thead><tr><th>العدد</th><th>رقم الكتاب الوارد</th><th>تاريخ الوارد</th><th>مرتبط بالصادر</th><th>الموضوع</th><th>الجهة</th><th>حالة الصادر</th><th>الملاحظات</th><th>📎</th><th></th></tr></thead><tbody>`+
@@ -598,7 +611,7 @@ function renderTable(){
       <td class="trunc" title="${esc(w.subject||o?.subject)}">${esc(w.subject||o?.subject||'—')}</td><td>${esc(w.entity||o?.entity||'—')}</td>
       <td>${o?`<span class="b ${statusCls(o.status)}">${esc(o.status)}</span>`:'<span class="muted">محذوف</span>'}</td>
       <td class="trunc">${esc(w.notes||'—')}</td><td>${(w.files||[]).length||'—'}</td>
-      <td onclick="event.stopPropagation()"><div class="acts"><button class="btn btn-o btn-s" onclick="viewWarid('${w.id}')">عرض</button>${ed?`<button class="btn btn-o btn-s" onclick="formWarid(null,'${w.id}')">تعديل</button><button class="btn btn-d btn-s" onclick="delWarid('${w.id}')">حذف</button>`:''}</div></td></tr>`; }).join('')
+      <td onclick="event.stopPropagation()"><div class="acts"><button class="btn btn-o btn-s" onclick="viewWarid('${w.id}')">عرض</button>${actBtns('w',w.id,w)}</div></td></tr>`; }).join('')
     :`<tr><td colspan="10" class="empty">لا توجد كتب واردة مطابقة</td></tr>`)+'</tbody>';
   }
   $('#pager').innerHTML = `<button class="btn btn-o btn-s" ${p<=1?'disabled':''} id="pPrev">→ السابق</button>
@@ -636,6 +649,7 @@ function drawFiles(){
 /* ===================== الكتاب الصادر ===================== */
 function formSadir(id){
   const r = id ? S.sadir.find(x=>x.id===id) : null;
+  if(r && !canEdit(r)) return toast(editLockMsg(),'e',6000);
   const offs = myOffices();
   if(!r && !offs.length) return toast('لم يُحدَّد مكتب لحسابك — راجع مدير النظام','e');
   KEEP = r ? [...(r.files||[])] : []; REMOVED=[]; PENDING.length=0;
@@ -673,6 +687,7 @@ function formSadir(id){
   $('#fSave').onclick=()=>saveSadir(r);
 }
 async function saveSadir(r){
+  if(r && !canEdit(r)) return toast(editLockMsg(),'e',6000);
   const g=k=>$('#f_'+k).value.trim();
   const data={ bookDate:g('bookDate'), subject:g('subject'), entity:g('entity'), category:g('category'), office:g('office'),
     requester:g('requester'), status:g('status'), dueDate:g('dueDate'), notes:g('notes') };
@@ -719,12 +734,13 @@ function viewSadir(id){
     ${inc.length?inc.map(w=>`<div class="inc"><div class="ih"><b>وارد عدد ${w.serial} — رقم ${esc(w.inBookNo||'—')}</b><span class="muted">${fmtDate(w.inDate)}</span></div>
       <div class="muted" style="font-size:13px">الجهة: ${esc(w.entity||r.entity)}${w.subject&&w.subject!==r.subject?' · الموضوع: '+esc(w.subject):''}</div>
       ${w.notes?`<div style="white-space:pre-wrap;margin:4px 0">${esc(w.notes)}</div>`:''}${filesHTML(w.files)}
-      ${ed?`<div style="margin-top:6px"><button class="btn btn-o btn-s" onclick="formWarid(null,'${w.id}')">تعديل الوارد</button></div>`:''}</div>`).join('')
+      ${canEdit(w)?`<div style="margin-top:6px"><button class="btn btn-o btn-s" onclick="formWarid(null,'${w.id}')">تعديل الوارد</button></div>`:''}</div>`).join('')
       :'<div class="muted">لا يوجد وارد مرتبط بهذا الكتاب بعد</div>'}`,
-    (ed?`<button class="btn btn-g" onclick="formWarid('${r.id}')">＋ إضافة وارد مرتبط</button><button class="btn btn-p" onclick="formSadir('${r.id}')">تعديل</button><button class="btn btn-d" onclick="delSadir('${r.id}')">حذف</button>`:'')
+    (ed?`<button class="btn btn-g" onclick="formWarid('${r.id}')">＋ إضافة وارد مرتبط</button>`:'')+(canEdit(r)?`<button class="btn btn-p" onclick="formSadir('${r.id}')">تعديل${!isAdmin()?` <small>(متبقٍّ ${leftTxt(r)})</small>`:''}</button>`:'')+(canDel()?`<button class="btn btn-d" onclick="delSadir('${r.id}')">حذف</button>`:'')
     +`<button class="btn btn-o" onclick="window.print()">🖨 طباعة</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
 }
 async function delSadir(id){
+  if(!canDel()) return toast('الحذف من صلاحية مدير النظام فقط','e');
   const r=S.sadir.find(x=>x.id===id); if(!r) return;
   if(S.warid.some(w=>w.outId===id)) return toast('لا يمكن حذف كتاب صادر مرتبط به وارد — احذف الوارد أولاً','e',5000);
   if(!await confirmBox(`هل تريد حذف الكتاب الصادر <b>${esc(bn(r))}</b> (العدد ${r.serial}) ومرفقاته نهائياً؟`,'حذف')) return;
@@ -736,6 +752,7 @@ async function delSadir(id){
 function findOut(val){ const m=String(val||'').match(/\d+/); if(!m) return null; return S.sadir.find(x=>String(x.bookNo).trim()===m[0]) || null; }
 function formWarid(outId, wid){
   const w = wid ? S.warid.find(x=>x.id===wid) : null;
+  if(w && !canEdit(w)) return toast(editLockMsg(),'e',6000);
   const o0 = S.sadir.find(x=>x.id===(w?w.outId:outId));
   KEEP = w ? [...(w.files||[])] : []; REMOVED=[]; PENDING.length=0;
   const next=Math.max(0,...S.warid.map(x=>x.serial||0))+1;
@@ -760,6 +777,7 @@ function formWarid(outId, wid){
   $('#wSave').onclick=()=>saveWarid(w);
 }
 async function saveWarid(w){
+  if(w && !canEdit(w)) return toast(editLockMsg(),'e',6000);
   const o=findOut($('#w_out').value);
   if(!o) return toast('يرجى إدخال رقم كتاب صادر صحيح لربط الوارد به','e');
   const data={ outId:o.id, outBookNo:o.bookNo, outPrefix:o.prefix||'', officeId:o.officeId||'', inBookNo:$('#w_inBookNo').value.trim(), inDate:$('#w_inDate').value, notes:$('#w_notes').value.trim(), entity:o.entity, subject:o.subject };
@@ -797,9 +815,10 @@ function viewWarid(id){
       <div class="di" style="margin-top:10px"><div class="k">الموضوع</div><div class="v">${esc(o.subject)}</div></div>
       <div style="margin-top:10px"><button class="btn btn-o btn-s" onclick="viewSadir('${o.id}')">عرض الصادر كاملاً مع كل الوارد ←</button></div>`
       :`<div class="muted">الكتاب الصادر (${esc((w.outPrefix||'')+' / '+w.outBookNo)}) غير موجود</div>`}`,
-    (ed?`<button class="btn btn-p" onclick="formWarid(null,'${w.id}')">تعديل</button><button class="btn btn-d" onclick="delWarid('${w.id}')">حذف</button>`:'')+`<button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
+    (canEdit(w)?`<button class="btn btn-p" onclick="formWarid(null,'${w.id}')">تعديل${!isAdmin()?` <small>(متبقٍّ ${leftTxt(w)})</small>`:''}</button>`:'')+(canDel()?`<button class="btn btn-d" onclick="delWarid('${w.id}')">حذف</button>`:'')+`<button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
 }
 async function delWarid(id){
+  if(!canDel()) return toast('الحذف من صلاحية مدير النظام فقط','e');
   const w=S.warid.find(x=>x.id===id); if(!w) return;
   if(!await confirmBox(`هل تريد حذف الكتاب الوارد (العدد ${w.serial}) ومرفقاته نهائياً؟`,'حذف')) return;
   loading(true,'جاري الحذف...');
@@ -887,7 +906,7 @@ function usersModal(){
       <div class="fld"><label>الاسم الكامل</label><input id="u_name"></div>
       <div class="fld"><label>كلمة المرور</label><input id="u_pass" type="text" autocomplete="off"></div>
       <div class="fld"><label>المكتب</label><select id="u_office">${officeOpts('')}</select><div class="hint">الموظف يرى كتب مكتبه فقط ويسجّل بأعداده. مدير النظام يرى كل المكاتب.</div></div>
-      <div class="fld"><label>الصلاحية</label><select id="u_role"><option value="viewer">اطلاع (عرض وبحث وتصدير فقط)</option><option value="editor">محرر (إضافة وتعديل وحذف)</option><option value="admin">مدير النظام (+ إدارة المستخدمين)</option></select></div>
+      <div class="fld"><label>الصلاحية</label><select id="u_role"><option value="viewer">اطلاع (عرض وبحث وتصدير فقط)</option><option value="editor">محرر (إضافة، وتعديل خلال ساعتين من الإضافة، بدون حذف)</option><option value="admin">مدير النظام (كل الصلاحيات + إدارة المستخدمين)</option></select></div>
     </div>`,
     `<button class="btn btn-p" onclick="addUser()">＋ إضافة المستخدم</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
 }
