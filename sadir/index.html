@@ -212,6 +212,7 @@ small.d{display:block;color:var(--mut);font-size:11.5px}
       <div class="sp"></div>
       <button class="btn btn-p ed" id="bAddS">＋ كتاب صادر</button>
       <button class="btn btn-g ed" id="bAddW">＋ كتاب وارد</button>
+      <button class="btn btn-o ed" id="bScan">📷 سكنر الكتب</button>
       <button class="btn btn-o" id="bXls">⬇ تصدير Excel</button>
     </div>
     <div class="filters" id="filters"></div>
@@ -338,6 +339,14 @@ const LocalDB = {
 const DB = (FIREBASE_CONFIG.apiKey && window.firebase) ? FireDB : LocalDB;
 
 /* ===================== Google Drive ===================== */
+const DRIVE_ERRS = {
+  'unauthorized':'مفتاح Google Drive غير صحيح',
+  'no-ai-key':'لم يُضبط مفتاح Claude API بعد — يضبطه مدير النظام من «إعدادات التخزين»',
+  'ai-bad-key':'مفتاح Claude API غير صحيح',
+  'ai-error':'تعذرت قراءة الرقم بالذكاء الاصطناعي — حاول مرة أخرى',
+  'ai-bad-response':'رد غير متوقع من خدمة الذكاء الاصطناعي',
+  'bad action':'خادم Apps Script قديم — يجب تحديث نشر السكربت'
+};
 function driveCfg(){
   const st=S.settings||{};
   const url=(DRIVE.url||st.driveUrl||'').trim(), key=(DRIVE.key||st.driveKey||'').trim();
@@ -349,7 +358,7 @@ async function driveCall(body, cfg){
   try{ r=await fetch(c.url,{method:'POST',body:JSON.stringify({key:c.key,...body})}); }
   catch(e){ throw new Error('تعذر الاتصال بـ Google Drive — تحقق من الإنترنت'); }
   let j; try{ j=await r.json(); }catch(e){ throw new Error('رد غير متوقع من خادم Google Drive'); }
-  if(!j.ok) throw new Error(j.error==='unauthorized'?'مفتاح Google Drive غير صحيح':(j.error||'فشل الاتصال بـ Google Drive'));
+  if(!j.ok) throw new Error(DRIVE_ERRS[j.error] || j.error || 'فشل الاتصال بـ Google Drive');
   return j;
 }
 async function driveUpload(file, caption){
@@ -940,6 +949,102 @@ $('#bPass').onclick=()=>{
   };
 };
 
+/* ===================== السكنر — قراءة رقم الكتاب المكتوب بخط اليد ===================== */
+const SCAN=[];
+function prepImage(file){
+  return new Promise((res,rej)=>{ const img=new Image(), u=URL.createObjectURL(file);
+    img.onload=()=>{ const max=2000; let w=img.naturalWidth, h=img.naturalHeight; const k=Math.min(1,max/Math.max(w,h)); w=Math.round(w*k); h=Math.round(h*k);
+      const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(u); c.toBlob(b=>b?res(b):rej(new Error('تعذر معالجة الصورة')),'image/jpeg',0.85); };
+    img.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('تعذر فتح الصورة')); }; img.src=u; });
+}
+const blobB64 = b => readURL(b).then(d=>d.slice(d.indexOf(',')+1));
+$('#bScan').onclick=scanModal;
+function scanModal(){
+  if(!driveCfg()) return toast('إعدادات Google Drive غير مضبوطة','e');
+  SCAN.length=0;
+  openModal('📷 سكنر الكتب الصادرة — قراءة الرقم تلقائياً',`
+    <div class="hint" style="line-height:1.9;margin-bottom:12px">اسحب الكتب بجهاز السكنر أو صوّرها بالموبايل، ثم اخترها هنا (يمكن اختيار عدة ملفات مرة واحدة).<br>يقرأ النظام رقم الكتاب المكتوب بخط اليد — مثل <b>م.ر / 15</b> — ويقترح الكتاب المطابق، ثم يُرفق النسخة الممسوحة بصفحته على Google Drive.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn btn-p" id="scCam">📷 تصوير بالكاميرا</button>
+      <button class="btn btn-o" id="scPick">📂 اختيار ملفات (صور أو PDF)</button>
+      <input type="file" id="scCamIn" accept="image/*" capture="environment" hidden>
+      <input type="file" id="scIn" accept="image/*,application/pdf" multiple hidden>
+    </div>
+    <div class="drop" id="scDrop">أو اسحب الملفات وأفلتها هنا</div>
+    <div id="scList" style="margin-top:12px"></div>`,
+    `<button class="btn btn-p" id="scSave" disabled>📎 إرفاق بالكتب</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
+  $('#scCam').onclick=()=>$('#scCamIn').click(); $('#scPick').onclick=()=>$('#scIn').click(); $('#scDrop').onclick=()=>$('#scIn').click();
+  $('#scCamIn').onchange=e=>{ scAdd([...e.target.files]); e.target.value=''; };
+  $('#scIn').onchange=e=>{ scAdd([...e.target.files]); e.target.value=''; };
+  const d=$('#scDrop'); d.ondragover=e=>{e.preventDefault(); d.classList.add('ov2');}; d.ondragleave=()=>d.classList.remove('ov2');
+  d.ondrop=e=>{ e.preventDefault(); d.classList.remove('ov2'); scAdd([...e.dataTransfer.files]); };
+  $('#scSave').onclick=scSave;
+  scRender();
+}
+function scRender(){
+  if(!$('#scList')) return;
+  const books=[...S.sadir].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  $('#scList').innerHTML = SCAN.map(it=>{
+    const thumb = it.thumb ? `<img src="${it.thumb}" alt="" style="width:72px;height:94px;object-fit:cover;border-radius:6px;border:1px solid var(--bd);flex:none">`
+      : `<div style="width:72px;height:94px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--pl);border-radius:6px;font-weight:800;color:var(--p)">${it.type==='application/pdf'?'PDF':'…'}</div>`;
+    let st;
+    if(it.status==='reading') st='<span class="muted">⏳ جاري قراءة الرقم...</span>';
+    else if(it.status==='err') st=`<span style="color:var(--late)">⚠ ${esc(it.err)}</span>`;
+    else st = it.num ? `الرقم المقروء: <b>${esc((it.prefix?it.prefix+' / ':'')+it.num)}</b>${it.conf?` <small class="muted">(ثقة ${Math.round(it.conf*100)}%)</small>`:''}`
+      : `<span style="color:var(--warn)">لم يُعثر على رقم واضح${it.raw?' — «'+esc(it.raw)+'»':''} — اختر الكتاب يدوياً</span>`;
+    const miss = (it.status==='done' && it.num && !it.bookId) ? `<div style="color:var(--late);font-size:12px;margin-top:4px">لا يوجد كتاب صادر بالرقم ${esc(it.num)} ضمن كتبك — اختر الكتاب يدوياً</div>` : '';
+    const opts = `<option value="">— اختر الكتاب —</option>` + books.map(r=>`<option value="${r.id}" ${it.bookId===r.id?'selected':''}>${esc(bn(r))} — ${esc(r.subject)}</option>`).join('');
+    return `<div class="inc" style="display:flex;gap:12px;align-items:flex-start;${it.bookId?'border-right-color:var(--ok)':''}">${thumb}
+      <div style="flex:1;min-width:0"><div style="font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</div>
+      <div style="margin-bottom:6px">${st}</div>
+      <select style="width:100%;padding:7px;border:1px solid var(--bd);border-radius:8px" onchange="scSet('${it.id}',this.value)" ${it.status==='reading'?'disabled':''}>${opts}</select>${miss}</div>
+      <button class="btn btn-d btn-s" onclick="scDel('${it.id}')" title="إزالة">✕</button></div>`;
+  }).join('');
+  const n=SCAN.filter(it=>it.bookId).length;
+  $('#scSave').disabled = !n || SCAN.some(it=>it.status==='reading');
+  $('#scSave').textContent = `📎 إرفاق بالكتب${n?` (${n})`:''}`;
+}
+function scSet(id,v){ const it=SCAN.find(x=>x.id===id); if(it){ it.bookId=v||null; scRender(); } }
+function scDel(id){ const i=SCAN.findIndex(x=>x.id===id); if(i>=0){ if(SCAN[i].thumb) URL.revokeObjectURL(SCAN[i].thumb); SCAN.splice(i,1); scRender(); } }
+async function scAdd(files){
+  for(const f of files){
+    const isPdf = f.type==='application/pdf' || /\.pdf$/i.test(f.name), isImg = /^image\//.test(f.type);
+    if(!isPdf && !isImg){ toast(`«${esc(f.name)}» ليس صورة أو PDF`,'e'); continue; }
+    if(f.size>MAX_FILE){ toast(`«${esc(f.name)}» أكبر من 25MB`,'e'); continue; }
+    const it={id:uid(), name:f.name||`سكنر-${today()}.jpg`, status:'reading', bookId:null};
+    SCAN.push(it); scRender();
+    try{
+      if(isImg){ it.blob=await prepImage(f); it.type='image/jpeg'; it.name=it.name.replace(/\.[^.]+$/,'')+'.jpg'; it.thumb=URL.createObjectURL(it.blob); }
+      else { it.blob=f; it.type='application/pdf'; }
+      scRender();
+      const j=await driveCall({action:'ocr', type:it.type, data:await blobB64(it.blob)});
+      Object.assign(it,{num:j.number||null, prefix:j.prefix||null, conf:j.confidence||0, raw:j.raw||'', status:'done'});
+      if(it.num){ const c=S.sadir.filter(r=>String(r.bookNo)===String(it.num));
+        const best=c.find(r=>it.prefix && norm(r.prefix).replace(/\s/g,'')===norm(it.prefix).replace(/\s/g,'')) || c[0]; it.bookId=best?best.id:null; }
+    }catch(e){ it.status='err'; it.err=e.message; }
+    scRender();
+  }
+}
+async function scSave(){
+  const items=SCAN.filter(it=>it.bookId && it.blob); if(!items.length) return;
+  $('#scSave').disabled=true; loading(true,'جاري إرفاق النسخ الممسوحة...');
+  let ok=0;
+  try{
+    for(const it of items){
+      const r=S._sadir.find(x=>x.id===it.bookId); if(!r) continue;
+      const file=new File([it.blob], `نسخة ممسوحة - ${it.name}`, {type:it.type});
+      const [meta]=await uploadFiles([file], `📤 كتاب صادر — العدد ${r.serial}\n${bn(r)}\nنسخة ممسوحة (سكنر)\nالموضوع: ${r.subject}`);
+      Object.assign(meta,{scanned:true, by:S.user.username, at:Date.now()});
+      const fresh=S._sadir.find(x=>x.id===r.id)||r;
+      await DB.update('sadir',r.id,{files:[...(fresh.files||[]),meta], updatedAt:Date.now(), updatedBy:S.user.username});
+      ok++; if(it.thumb) URL.revokeObjectURL(it.thumb); SCAN.splice(SCAN.indexOf(it),1);
+    }
+    toast(`تم إرفاق ${ok} ${ok===1?'ملف':'ملفات'} بكتبها`,'s',5000);
+  }catch(e){ toast('فشل الإرفاق: '+esc(e.message),'e',7000); }
+  finally{ loading(false); if(SCAN.length) scRender(); else closeModal(); }
+}
+
 /* ===================== إعدادات التخزين (Google Drive) ===================== */
 $('#bSettings').onclick=()=>{
   const st=S.settings||{}, fixed=!!(DRIVE.url&&DRIVE.key);
@@ -948,8 +1053,18 @@ $('#bSettings').onclick=()=>{
     <div class="fld"><label>رابط خادم Apps Script (Web App URL)</label><input id="dr_url" dir="ltr" value="${esc(fixed?DRIVE.url:st.driveUrl||'')}" ${fixed?'disabled':''} placeholder="https://script.google.com/macros/s/.../exec"></div>
     <div class="fld"><label>المفتاح السري</label><input id="dr_key" dir="ltr" value="${esc(fixed?DRIVE.key:st.driveKey||'')}" ${fixed?'disabled':''}></div>
     <div class="hint" style="line-height:1.9">تُحفظ المرفقات في مجلد «أرشيف الصادر والوارد» على Google Drive، داخل مجلدين: «الصادر» و«الوارد».<br>اسم كل ملف يبدأ برقم عدد الكتاب، ووصف الكتاب محفوظ مع الملف.</div>
-    <div id="dr_res" style="margin-top:10px"></div>`,
+    <div id="dr_res" style="margin-top:10px"></div>
+    <div class="sec">قراءة رقم الكتاب بالذكاء الاصطناعي (السكنر)</div>
+    <div id="ai_st" class="hint">جاري التحقق من الإعداد...</div>
+    <div class="fld" style="margin-top:8px"><label>مفتاح Claude API</label><input id="ai_key" type="password" dir="ltr" placeholder="sk-ant-..." autocomplete="off"></div>
+    <div class="hint">يُحفظ المفتاح داخل خادم Google Apps Script فقط، ولا يُخزَّن في التطبيق ولا يراه المستخدمون.</div>
+    <button class="btn btn-p btn-s" id="aiSave" style="margin-top:8px">حفظ المفتاح</button>`,
     `${fixed?'':'<button class="btn btn-p" id="drSave">حفظ</button>'}<button class="btn btn-o" id="drTest">اختبار الاتصال</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`,'sm');
+  driveCall({action:'aiStatus'}).then(j=>{ $('#ai_st').innerHTML = j.hasKey ? `✅ المفتاح مضبوط — النموذج: <span dir="ltr">${esc(j.model)}</span>` : '⚠ لم يُضبط المفتاح بعد — السكنر لن يقرأ الأرقام حتى تضيفه'; })
+    .catch(e=>{ $('#ai_st').innerHTML=`<span style="color:var(--late)">${esc(e.message)}</span>`; });
+  $('#aiSave').onclick=async()=>{ const k=$('#ai_key').value.trim(); if(!/^sk-ant-/.test(k)) return toast('المفتاح يجب أن يبدأ بـ sk-ant-','e');
+    try{ await driveCall({action:'setAiKey', aiKey:k}); $('#ai_key').value=''; $('#ai_st').innerHTML='✅ تم حفظ المفتاح'; toast('تم حفظ مفتاح Claude API','s'); }
+    catch(e){ toast(esc(e.message),'e',6000); } };
   $('#drTest').onclick=async()=>{
     const cfg={url:$('#dr_url').value.trim(), key:$('#dr_key').value.trim()};
     $('#dr_res').innerHTML='<span class="muted">جاري الاختبار...</span>';
