@@ -177,6 +177,7 @@ small.d{display:block;color:var(--mut);font-size:11.5px}
     <form id="lform" autocomplete="on">
       <div class="fld"><label>اسم المستخدم</label><input id="lu" autocomplete="username" required></div>
       <div class="fld"><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password" required></div>
+      <label style="display:flex;gap:7px;align-items:center;margin:2px 0 10px;cursor:pointer;font-size:14px"><input type="checkbox" id="lrem" style="width:17px;height:17px;accent-color:var(--p)"> تذكرني على هذا الجهاز (حفظ الاسم وإبقاء الدخول)</label>
       <div class="err" id="lerr"></div>
       <button class="btn btn-p" style="width:100%;justify-content:center;padding:11px" id="lbtn">دخول</button>
     </form>
@@ -422,13 +423,14 @@ const can = () => S.user && (S.user.role==='admin'||S.user.role==='editor');
 /* صلاحيات التعديل والحذف: المدير له كل الصلاحيات، والمحرر يعدّل فقط خلال ساعتين من إضافة الكتاب ولا يحذف */
 const EDIT_WINDOW = 2*60*60*1000;
 const isAdmin = () => !!S.user && S.user.role==='admin';
-const canDel = () => isAdmin();
+const canDel = () => isAdmin() || (can() && !!S.user.canDelete);
+const freeEdit = () => isAdmin() || (can() && !!S.user.editAnytime);
 const editLeft = r => r && r.createdAt ? EDIT_WINDOW-(Date.now()-r.createdAt) : 0;
-const canEdit = r => isAdmin() || (can() && editLeft(r)>0);
+const canEdit = r => freeEdit() || (can() && editLeft(r)>0);
 function leftTxt(r){ const m=Math.ceil(editLeft(r)/60000); return m>=60?`${Math.floor(m/60)} س ${m%60} د`:`${m} د`; }
-function editLockMsg(){ return 'انتهت مهلة التعديل (ساعتان من إضافة الكتاب) — التعديل الآن لمدير النظام فقط'; }
+function editLockMsg(){ return 'انتهت مهلة التعديل (ساعتان من إضافة الكتاب) — يمكن لمدير النظام منحك صلاحية التعديل الدائم'; }
 function actBtns(kind,id,rec){
-  const ed = canEdit(rec) ? `<button class="btn btn-o btn-s" onclick="${kind==='s'?`formSadir('${id}')`:`formWarid(null,'${id}')`}" ${!isAdmin()?`title="متبقٍّ للتعديل: ${leftTxt(rec)}"`:''}>تعديل</button>` : '';
+  const ed = canEdit(rec) ? `<button class="btn btn-o btn-s" onclick="${kind==='s'?`formSadir('${id}')`:`formWarid(null,'${id}')`}" ${!freeEdit()?`title="متبقٍّ للتعديل: ${leftTxt(rec)}"`:''}>تعديل</button>` : '';
   const del = canDel() ? `<button class="btn btn-d btn-s" onclick="${kind==='s'?'delSadir':'delWarid'}('${id}')">حذف</button>` : '';
   return ed+del;
 }
@@ -459,6 +461,8 @@ function confirmBox(msg, okTxt='تأكيد', danger=true){
 const opts = (arr, sel, empty) => (empty!==undefined?`<option value="">${empty}</option>`:'') + arr.map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
 
 /* ===================== تسجيل الدخول ===================== */
+const LS = (k,v) => { try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } };
+(()=>{ const n=LS('sw_rem_user'); if(n){ $('#lu').value=n; $('#lrem').checked=true; } })();
 $('#lform').addEventListener('submit', async e=>{
   e.preventDefault();
   const u=$('#lu').value.trim().toLowerCase(), p=$('#lp').value;
@@ -467,7 +471,9 @@ $('#lform').addEventListener('submit', async e=>{
   const usr=S.users.find(x=>x.username===u && x.pass===h);
   if(!usr){ $('#lerr').textContent='اسم المستخدم أو كلمة المرور غير صحيحة'; return; }
   if(usr.active===false){ $('#lerr').textContent='هذا الحساب موقوف'; return; }
-  $('#lerr').textContent=''; $('#lp').value=''; ss('sw_uid',usr.id); enter(usr);
+  $('#lerr').textContent=''; $('#lp').value=''; ss('sw_uid',usr.id);
+  if($('#lrem').checked){ LS('sw_rem_user',usr.username); LS('sw_keep',usr.id); } else { LS('sw_rem_user',null); LS('sw_keep',null); }
+  enter(usr);
 });
 function enter(usr){
   S.user=usr; $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -495,7 +501,7 @@ function lateAlert(){
   t.querySelector('#tLate').onclick=()=>{ showLate(); t.remove(); };
 }
 function showLate(){ S.tab='sadir'; S.filters.sadir={late:true}; S.showAdv=true; S.page.sadir=1; render(); }
-$('#bOut').onclick=()=>{ ss('sw_uid',null); S.user=null; S.lateShown=false; $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); closeModal(); };
+$('#bOut').onclick=()=>{ ss('sw_uid',null); LS('sw_keep',null); S.user=null; S.lateShown=false; $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); closeModal(); };
 
 /* ===================== الفلترة ===================== */
 const has = (v,q) => !q || norm(v).includes(norm(q));
@@ -745,11 +751,11 @@ function viewSadir(id){
       ${w.notes?`<div style="white-space:pre-wrap;margin:4px 0">${esc(w.notes)}</div>`:''}${filesHTML(w.files)}
       ${canEdit(w)?`<div style="margin-top:6px"><button class="btn btn-o btn-s" onclick="formWarid(null,'${w.id}')">تعديل الوارد</button></div>`:''}</div>`).join('')
       :'<div class="muted">لا يوجد وارد مرتبط بهذا الكتاب بعد</div>'}`,
-    (ed?`<button class="btn btn-g" onclick="formWarid('${r.id}')">＋ إضافة وارد مرتبط</button>`:'')+(canEdit(r)?`<button class="btn btn-p" onclick="formSadir('${r.id}')">تعديل${!isAdmin()?` <small>(متبقٍّ ${leftTxt(r)})</small>`:''}</button>`:'')+(canDel()?`<button class="btn btn-d" onclick="delSadir('${r.id}')">حذف</button>`:'')
+    (ed?`<button class="btn btn-g" onclick="formWarid('${r.id}')">＋ إضافة وارد مرتبط</button>`:'')+(canEdit(r)?`<button class="btn btn-p" onclick="formSadir('${r.id}')">تعديل${!freeEdit()?` <small>(متبقٍّ ${leftTxt(r)})</small>`:''}</button>`:'')+(canDel()?`<button class="btn btn-d" onclick="delSadir('${r.id}')">حذف</button>`:'')
     +`<button class="btn btn-o" onclick="window.print()">🖨 طباعة</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
 }
 async function delSadir(id){
-  if(!canDel()) return toast('الحذف من صلاحية مدير النظام فقط','e');
+  if(!canDel()) return toast('لا تملك صلاحية الحذف — يمنحها مدير النظام من «المستخدمون»','e');
   const r=S.sadir.find(x=>x.id===id); if(!r) return;
   if(S.warid.some(w=>w.outId===id)) return toast('لا يمكن حذف كتاب صادر مرتبط به وارد — احذف الوارد أولاً','e',5000);
   if(!await confirmBox(`هل تريد حذف الكتاب الصادر <b>${esc(bn(r))}</b> (العدد ${r.serial}) ومرفقاته نهائياً؟`,'حذف')) return;
@@ -824,10 +830,10 @@ function viewWarid(id){
       <div class="di" style="margin-top:10px"><div class="k">الموضوع</div><div class="v">${esc(o.subject)}</div></div>
       <div style="margin-top:10px"><button class="btn btn-o btn-s" onclick="viewSadir('${o.id}')">عرض الصادر كاملاً مع كل الوارد ←</button></div>`
       :`<div class="muted">الكتاب الصادر (${esc((w.outPrefix||'')+' / '+w.outBookNo)}) غير موجود</div>`}`,
-    (canEdit(w)?`<button class="btn btn-p" onclick="formWarid(null,'${w.id}')">تعديل${!isAdmin()?` <small>(متبقٍّ ${leftTxt(w)})</small>`:''}</button>`:'')+(canDel()?`<button class="btn btn-d" onclick="delWarid('${w.id}')">حذف</button>`:'')+`<button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
+    (canEdit(w)?`<button class="btn btn-p" onclick="formWarid(null,'${w.id}')">تعديل${!freeEdit()?` <small>(متبقٍّ ${leftTxt(w)})</small>`:''}</button>`:'')+(canDel()?`<button class="btn btn-d" onclick="delWarid('${w.id}')">حذف</button>`:'')+`<button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
 }
 async function delWarid(id){
-  if(!canDel()) return toast('الحذف من صلاحية مدير النظام فقط','e');
+  if(!canDel()) return toast('لا تملك صلاحية الحذف — يمنحها مدير النظام من «المستخدمون»','e');
   const w=S.warid.find(x=>x.id===id); if(!w) return;
   if(!await confirmBox(`هل تريد حذف الكتاب الوارد (العدد ${w.serial}) ومرفقاته نهائياً؟`,'حذف')) return;
   loading(true,'جاري الحذف...');
@@ -905,28 +911,39 @@ function usersModal(){
   const rows=[...S.users].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).map(u=>`<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.name||'')}</td>
     <td><select onchange="setRole('${u.id}',this.value)" ${u.id===S.user.id?'disabled':''}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></td>
     <td>${u.role==='admin'?'<span class="muted">كل المكاتب</span>':`<select onchange="setOffice('${u.id}',this.value)">${officeOpts(u.officeId)}</select>`}</td>
+    <td>${permCell(u)}</td>
     <td>${u.active===false?'<span class="b b-late">موقوف</span>':'<span class="b b-done">فعّال</span>'}</td>
     <td><div class="acts"><button class="btn btn-o btn-s" onclick="resetPass('${u.id}')">كلمة مرور</button>${u.id!==S.user.id?`<button class="btn btn-o btn-s" onclick="toggleUser('${u.id}')">${u.active===false?'تفعيل':'إيقاف'}</button><button class="btn btn-d btn-s" onclick="delUser('${u.id}')">حذف</button>`:''}</div></td></tr>`).join('');
   openModal('إدارة المستخدمين',`
-    <div class="tw" style="box-shadow:none;border:1px solid var(--bd)"><table class="utbl"><thead><tr><th>اسم المستخدم</th><th>الاسم</th><th>الصلاحية</th><th>المكتب</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tw" style="box-shadow:none;border:1px solid var(--bd)"><table class="utbl"><thead><tr><th>اسم المستخدم</th><th>الاسم</th><th>الصلاحية</th><th>المكتب</th><th>صلاحيات إضافية</th><th>الحالة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="sec">إضافة مستخدم جديد</div>
     <div class="g2">
       <div class="fld"><label>اسم المستخدم (بالإنكليزي)</label><input id="u_user" autocomplete="off"></div>
       <div class="fld"><label>الاسم الكامل</label><input id="u_name"></div>
       <div class="fld"><label>كلمة المرور</label><input id="u_pass" type="text" autocomplete="off"></div>
       <div class="fld"><label>المكتب</label><select id="u_office">${officeOpts('')}</select><div class="hint">الموظف يرى كتب مكتبه فقط ويسجّل بأعداده. مدير النظام يرى كل المكاتب.</div></div>
-      <div class="fld"><label>الصلاحية</label><select id="u_role"><option value="viewer">اطلاع (عرض وبحث وتصدير فقط)</option><option value="editor">محرر (إضافة، وتعديل خلال ساعتين من الإضافة، بدون حذف)</option><option value="admin">مدير النظام (كل الصلاحيات + إدارة المستخدمين)</option></select></div>
+      <div class="fld"><label>الصلاحية</label><select id="u_role"><option value="viewer">اطلاع (عرض وبحث وتصدير فقط)</option><option value="editor">محرر (إضافة، وتعديل خلال ساعتين من الإضافة)</option><option value="admin">مدير النظام (كل الصلاحيات + إدارة المستخدمين)</option></select></div>
+      <div class="fld"><label>صلاحيات إضافية للمحرر</label>
+        <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="u_del"> السماح بحذف الكتب</label>
+        <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="u_free"> السماح بالتعديل في أي وقت (بدون مهلة الساعتين)</label></div>
     </div>`,
     `<button class="btn btn-p" onclick="addUser()">＋ إضافة المستخدم</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
 }
+function permCell(u){
+  if(u.role==='admin') return '<span class="muted">كل الصلاحيات</span>';
+  if(u.role!=='editor') return '<span class="muted">— (اطلاع فقط)</span>';
+  const cb=(k,t)=>`<label style="display:flex;gap:5px;align-items:center;white-space:nowrap;font-size:12.5px"><input type="checkbox" ${u[k]?'checked':''} onchange="setPerm('${u.id}','${k}',this.checked)"> ${t}</label>`;
+  return cb('canDelete','حذف الكتب')+cb('editAnytime','تعديل بلا مهلة');
+}
+async function setPerm(id,k,v){ if(!isAdmin()) return; await DB.update('users',id,{[k]:v}); toast(v?'تم منح الصلاحية':'تم إلغاء الصلاحية','s'); }
 function officeOpts(sel){ return `<option value="all" ${sel==='all'?'selected':''}>كل المكاتب (اطلاع شامل)</option>`+S.offices.map(o=>`<option value="${o.id}" ${sel===o.id?'selected':''}>${esc(o.name)}</option>`).join(''); }
 async function setOffice(id,officeId){ await DB.update('users',id,{officeId}); toast('تم تغيير المكتب','s'); }
 async function addUser(){
-  const username=$('#u_user').value.trim().toLowerCase(), name=$('#u_name').value.trim(), pass=$('#u_pass').value, role=$('#u_role').value, officeId=$('#u_office').value;
+  const username=$('#u_user').value.trim().toLowerCase(), name=$('#u_name').value.trim(), pass=$('#u_pass').value, role=$('#u_role').value, officeId=$('#u_office').value, canDelete=$('#u_del').checked, editAnytime=$('#u_free').checked;
   if(!/^[a-z0-9._-]{3,}$/.test(username)) return toast('اسم المستخدم: 3 أحرف إنكليزية أو أرقام على الأقل','e');
   if(pass.length<4) return toast('كلمة المرور 4 أحرف على الأقل','e');
   if(S.users.some(u=>u.username===username)) return toast('اسم المستخدم موجود مسبقاً','e');
-  await DB.add('users',{username,name,role,officeId,pass:await hash(pass),active:true,createdAt:Date.now()});
+  await DB.add('users',{username,name,role,officeId,canDelete:role==='editor'&&canDelete,editAnytime:role==='editor'&&editAnytime,pass:await hash(pass),active:true,createdAt:Date.now()});
   toast('تمت إضافة المستخدم','s'); setTimeout(usersModal,150);
 }
 async function setRole(id,role){ await DB.update('users',id,{role}); toast('تم تغيير الصلاحية','s'); }
@@ -1133,7 +1150,7 @@ function editOffice(id){
     if(!list.length && !S.creatingAdmin){ S.creatingAdmin=true; await DB.set('users','admin',{username:'admin',name:'مدير النظام',role:'admin',pass:await hash('123456'),active:true,createdAt:Date.now()}); return; }
     S.ready.users=true;
     if(S.user){ const me=list.find(u=>u.id===S.user.id); if(!me||me.active===false) return $('#bOut').click(); S.user=me; applyScope(); render(); }
-    else { const sid=ss('sw_uid'); const me=sid&&list.find(u=>u.id===sid&&u.active!==false); if(me) enter(me); }
+    else { const sid=ss('sw_uid')||LS('sw_keep'); const me=sid&&list.find(u=>u.id===sid&&u.active!==false); if(me) enter(me); }
   });
   DB.subscribe('offices', async list=>{
     if(!list.length && !S.seedingOffices){ S.seedingOffices=true; for(const o of DEFAULT_OFFICES){ const {id,...d}=o; await DB.set('offices',id,{...d,last:d.start-1,createdAt:Date.now()}); } return; }
