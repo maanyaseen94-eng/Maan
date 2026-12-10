@@ -165,6 +165,13 @@ table.reg .tot{font-weight:700;background:var(--raise)}
 .tm{direction:ltr;display:inline-block;font-variant-numeric:tabular-nums}
 input[type=time]{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
 .hol{display:flex;gap:6px;flex-wrap:wrap}
+.wk{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.wd{border:1px solid var(--line);background:var(--raise);color:var(--muted);border-radius:7px;padding:2px 8px;font:600 .74rem/1.6 var(--f-body);cursor:pointer}
+.wd.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.wd.cur{box-shadow:0 0 0 2px var(--gold)}
+.wd[disabled]{cursor:default}
+.wd-fri{font-size:.72rem;color:var(--muted);margin-inline-start:4px}
+.row.offday{opacity:.6}
 .notice{border-top:4px solid var(--accent)}
 .notice-txt{white-space:pre-wrap;font-size:1.05rem;line-height:2;color:var(--ink)}
 .brand h1{display:flex;align-items:center;gap:10px}
@@ -255,7 +262,7 @@ const KIND={present:{l:'حاضر',c:'good'},late:{l:'متأخر',c:'warn'},absen
 const ATT=['present','late','absent','excused','leave'];
 const SVC={personal:{l:'إكمال طلب شخصي',k:'svc_personal'},appoint:{l:'تعيين فرد',k:'svc_appoint'},other:{l:'خدمة أخرى',k:null}};
 const RQS={pending:{l:'قيد الانتظار',c:'warn'},done:{l:'منجز',c:'good'},rejected:{l:'مرفوض',c:'muted'}};
-const ROLES={admin:{l:'مدير النظام',c:'acc',d:'كل الصلاحيات: الموظفون، المستخدمون، لائحة النقاط، أيام وأوقات الدوام، حذف القيود'},recorder:{l:'مسجّل دوام',c:'gold',d:'تسجيل الحضور والغياب والمكافآت والعقوبات، وتحديد أيام وأوقات الدوام'},viewer:{l:'اطلاع فقط',c:'muted',d:'يرى الحضور والترتيب والسجل دون تعديل'},employee:{l:'موظف',c:'good',d:'يسجّل دخوله وخروجه بمسح رمز شاشة المكتب، ويرى صفحته ونقاطه فقط. الحساب يرتبط بأول موبايل يدخل منه'},kiosk:{l:'شاشة المكتب',c:'info',d:'جهاز ثابت بالمكتب يعرض رمز الحضور المتغيّر كل 30 ثانية، ولا يرى أي بيانات'}};
+const ROLES={admin:{l:'مدير النظام',c:'acc',d:'كل الصلاحيات: الموظفون، المستخدمون، لائحة النقاط، أيام وأوقات الدوام، حذف القيود'},recorder:{l:'مسجّل دوام',c:'gold',d:'تسجيل الحضور والغياب والمكافآت والعقوبات، وتحديد أيام وأوقات الدوام'},viewer:{l:'اطلاع فقط',c:'muted',d:'يرى الحضور والترتيب والسجل دون تعديل'},employee:{l:'موظف',c:'good',d:'يسجّل دخوله وخروجه بمسح رمز شاشة المكتب، ويرى صفحته ونقاطه فقط'},kiosk:{l:'شاشة المكتب',c:'info',d:'جهاز ثابت بالمكتب يعرض رمز الحضور المتغيّر كل 30 ثانية، ولا يرى أي بيانات'}};
 const TABS=[['day','الدوام اليومي'],['register','السجل الشهري'],['points','النقاط والترتيب'],['requests','الطلبات'],['log','القيود'],['sched','أيام الدوام','rec'],['staff','الموظفون','admin'],['users','المستخدمون','admin'],['rules','لائحة النقاط']];
 const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const WDS=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
@@ -284,6 +291,9 @@ const activeEmps=()=>S.emps.filter(e=>!e.archived).sort((a,b)=>byName(a,b));
 const balance=id=>S.logs.reduce((s,l)=>l.emp===id?s+(Number(l.pts)||0):s,0);
 const attFor=(id,date)=>S.logs.find(l=>l.id==='att_'+date+'_'+id);
 const wday=ds=>{const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const DUTY=[6,0,1,2,3,4];const DSH={6:'سبت',0:'أحد',1:'اثنين',2:'ثلاثاء',3:'أربعاء',4:'خميس'};
+const empDays=e=>e&&Array.isArray(e.wdays)?e.wdays:null;
+const isEmpDay=(e,ds)=>{const w=wday(ds);if(w===5)return true;const d=empDays(e);return !d||d.includes(w)};
 const isWork=ds=>{const sc=S.sched;if((sc.extra||[]).includes(ds))return true;if((sc.holidays||[]).includes(ds))return false;return !!(sc.days||DEF_SCHED.days)[wday(ds)]};
 const mins=hm=>{const [h,m]=(hm||'0:0').split(':').map(Number);return h*60+m};
 const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -314,7 +324,7 @@ async function setAtt(emp,kind){
 }
 async function markAllPresent(){
   if(!isWork(S.date))return;
-  const todo=activeEmps().filter(e=>!attFor(e.id,S.date));
+  const todo=activeEmps().filter(e=>!attFor(e.id,S.date)&&isEmpDay(e,S.date));
   const batch=db.batch();const time=S.date===today()&&!isAdmin()?nowHM():'';
   todo.forEach(e=>batch.set(col('logs').doc('att_'+S.date+'_'+e.id),{emp:e.id,kind:'present',pts:Number(S.rules.present)||0,date:S.date,time,note:'',...stamp()}));
   try{await batch.commit();toast('سُجّل حضور '+num(todo.length)+' موظف')}catch(e){fail(e)}
@@ -341,7 +351,7 @@ function regData(ym){
   emps.sort((a,b)=>byName(a,b));
   let rows=emps.map(e=>{
     const c={present:0,late:0,absent:0,excused:0,leave:0};let due=0;
-    const cells=days.map(ds=>{const a=attFor(e.id,ds);const w=isWork(ds);if(a&&c[a.kind]!=null)c[a.kind]++;if(w&&ds<=t)due++;return {ds,w,a}});
+    const cells=days.map(ds=>{const a=attFor(e.id,ds);const w=isWork(ds)&&isEmpDay(e,ds);if(a&&c[a.kind]!=null)c[a.kind]++;if(w&&ds<=t)due++;return {ds,w,a}});
     const rec=c.present+c.late+c.absent+c.excused+c.leave;const base=due-c.leave-c.excused;
     const ml=S.logs.filter(l=>l.emp===e.id&&(l.date||'').startsWith(ym));const rw=ml.filter(l=>l.kind==='reward'),pn=ml.filter(l=>l.kind==='penalty');
     return {e,cells,c,due,missing:Math.max(0,due-rec),rate:base>0?Math.round((c.present+c.late)/base*100):null,mpts:sumPts(ml),bal:balance(e.id),rw:rw.length,rwp:sumPts(rw),pn:pn.length,pnp:sumPts(pn),svp:-sumPts(ml.filter(l=>l.kind==='service')),logs:ml};
@@ -679,6 +689,9 @@ function punchSummary(list){
 }
 function punchFlags(sum,ds){
   const f=[];const sc=S.sched;const geo=sc.geo||{};
+  const me0=(sum.ps[0]||{}).emp;const devs=new Set(sum.ps.map(p=>p.device).filter(Boolean));
+  const shared=[...new Set((S.punches||[]).filter(p=>p.day===ds&&p.emp!==me0&&devs.has(p.device)).map(p=>empName(p.emp)))];
+  if(shared.length)f.push(['bad','نفس الموبايل سجّل أيضاً لـ: '+shared.join('، ')]);
   if(sum.inP&&mins(hmOf(tsDate(sum.inP)))>mins(sc.start)+(Number(sc.grace)||0))f.push(['warn','دخل متأخراً']);
   if(sum.outP&&mins(hmOf(tsDate(sum.outP)))<mins(sc.end)-10)f.push(['warn','خرج قبل نهاية الدوام']);
   if(sum.inP&&(!sum.outP||tsDate(sum.outP)<tsDate(sum.inP))&&(ds<today()||mins(nowHM())>mins(sc.end)+30))f.push(['bad','بدون تسجيل خروج']);
@@ -701,7 +714,7 @@ function viewMe(){
   const e=S.emps[0];if(!e)return '<div class="list"><div class="empty"><b>جارٍ التحميل…</b></div></div>';
   const mine=S.myPunches||[];const sum=punchSummary(mine.filter(p=>p.day===today()));
   const inside=sum.last&&sum.last.type==='in';const bal=balance(e.id);
-  const wrongDev=S.me.device&&S.me.device!==devId();
+  const wrongDev=false;
   let h=`<div class="card prof"><div class="who"><h2>${esc(e.name)}</h2><span>${esc([e.title,e.office].filter(Boolean).join(' · ')||'')}</span></div><div class="bal ${bal<0?'neg':''}"><b>${num(bal)}</b><span>رصيد نقاطك</span></div></div>`;
   h+=inAppNote();
   if(wrongDev)h+=S.me.devReq===devId()
@@ -731,7 +744,7 @@ function roNote(){return canRecord()?'':'<div class="ro-note">حسابك للا�
 function noStaff(){return `<div class="list"><div class="empty"><b>لا يوجد موظفون بعد</b>${isAdmin()?'أضف موظفي المكتب ليظهروا هنا.<div style="margin-top:12px"><button class="btn primary" data-act="addemp">إضافة موظف</button></div>':'سيظهرون هنا بعد أن يضيفهم مدير النظام.'}</div></div>`}
 function viewDay(){
   const emps=activeEmps();const cnt={present:0,late:0,absent:0,excused:0,leave:0};let un=0;
-  emps.forEach(e=>{const a=attFor(e.id,S.date);a?cnt[a.kind]++:un++});
+  emps.forEach(e=>{const a=attFor(e.id,S.date);if(a)cnt[a.kind]++;else if(isEmpDay(e,S.date))un++});
   const dis=canRecord()?'':'disabled';
   let h=roNote();
   h+=`<div class="bar"><div class="datepick">
@@ -747,13 +760,16 @@ function viewDay(){
     :`<div class="banner off"><span>يوم عطلة · ${WD[wday(S.date)]} · لا يُسجَّل فيه حضور أو غياب</span>${canRecord()?'<button class="btn sm" data-act="toggleday">جعله يوم دوام</button>':''}</div>`;
   if(!emps.length)return h+noStaff();
   if(!work)return h;
-  const dreq=isAdmin()?S.users.filter(u=>u.auth&&u.devReq).length:0;
+  const dreq=0;
   if(dreq)h+=`<div class="banner"><span>${num(dreq)} موظف يطلب ربط موبايل جديد بحسابه</span><button class="btn sm primary" data-tab-go="users">مراجعة الطلبات</button></div>`;
   const pend=activeEmps().filter(e=>!attFor(e.id,S.date)&&S.punches.some(p=>p.emp===e.id&&p.day===S.date&&p.type==='in')).length;
   if(pend&&canRecord())h+=`<div class="banner"><span>${num(pend)} موظف سجّل بصمة دخول ولم يُعتمد حضوره بعد</span><button class="btn sm primary" data-act="approve">اعتماد حسب البصمة</button></div>`;
   if(un&&canRecord())h+=`<div class="bar"><p class="hint">اضغط الحالة مرة ثانية لإلغائها. ${isAdmin()?'إدخالك كمدير نظام يُعتمد كما تختاره (حاضر أو متأخر) دون الرجوع إلى الوقت.':'الحضور بعد '+esc(t12(S.sched.start))+' بأكثر من '+num(Number(S.sched.grace)||0)+' دقيقة يُسجَّل تأخيراً تلقائياً.'}</p><button class="btn sm" data-act="allpresent">تسجيل الباقين حضوراً (${num(un)})</button></div>`;
-  h+='<div class="list">'+emps.map(e=>{const a=attFor(e.id,S.date);const b=balance(e.id);
-    return `<div class="row"><div class="who"><b><button class="lnk" data-act="openemp" data-id="${esc(e.id)}">${esc(e.name)}</button></b><span>${esc([e.title,e.office].filter(Boolean).join(' · ')||'—')}</span> <span class="chip ${b<0?'bad':'gold'}">${num(b)} نقطة</span>${(()=>{const ps=punchSummary(S.punches.filter(p=>p.emp===e.id&&p.day===S.date));if(!ps.ps.length)return a&&a.time?` <span class="chip muted">وصل <span class="tm">${esc(t12(a.time))}</span></span>`:'';return ` <span class="chip good pch">بصمة دخول <span class="tm">${ps.inP?esc(t12(hmOf(tsDate(ps.inP)))):'—'}</span></span> <span class="chip info pch">خروج <span class="tm">${ps.outP?esc(t12(hmOf(tsDate(ps.outP)))):'—'}</span></span>`+punchFlags(ps,S.date).map(([c,t])=>` <span class="chip ${c}">${t}</span>`).join('')})()}${a&&a.byName?` <span class="hint">· سجّله ${esc(a.byName)}</span>`:''}</div>
+  if(isAdmin())h+='<p class="hint">أيام دوام كل موظف تحت اسمه: اضغط على اليوم لتفعيله أو إلغائه. الجمعة دوام للجميع.</p>';
+  const cw=wday(S.date);
+  h+='<div class="list">'+emps.slice().sort((x,y)=>isEmpDay(y,S.date)-isEmpDay(x,S.date)).map(e=>{const a=attFor(e.id,S.date);const b=balance(e.id);const onDuty=isEmpDay(e,S.date);const ed=empDays(e)||DUTY;
+    return `<div class="row${onDuty?'':' offday'}"><div class="who"><b><button class="lnk" data-act="openemp" data-id="${esc(e.id)}">${esc(e.name)}</button></b><span>${esc([e.title,e.office].filter(Boolean).join(' · ')||'—')}</span> <span class="chip ${b<0?'bad':'gold'}">${num(b)} نقطة</span>${(()=>{const ps=punchSummary(S.punches.filter(p=>p.emp===e.id&&p.day===S.date));if(!ps.ps.length)return a&&a.time?` <span class="chip muted">وصل <span class="tm">${esc(t12(a.time))}</span></span>`:'';return ` <span class="chip good pch">بصمة دخول <span class="tm">${ps.inP?esc(t12(hmOf(tsDate(ps.inP)))):'—'}</span></span> <span class="chip info pch">خروج <span class="tm">${ps.outP?esc(t12(hmOf(tsDate(ps.outP)))):'—'}</span></span>`+punchFlags(ps,S.date).map(([c,t])=>` <span class="chip ${c}">${t}</span>`).join('')})()}${a&&a.byName?` <span class="hint">· سجّله ${esc(a.byName)}</span>`:''}${onDuty?'':' <span class="chip muted">ليس من أيام دوامه</span>'}
+      <div class="wk">${DUTY.map(w=>`<button class="wd${ed.includes(w)?' on':''}${w===cw?' cur':''}" data-act="wdset" data-id="${esc(e.id)}" data-w="${w}" aria-pressed="${ed.includes(w)}" ${isAdmin()?'':'disabled'}>${DSH[w]}</button>`).join('')}<span class="wd-fri">+ الجمعة</span></div></div>
       <div class="seg">${ATT.map(k=>`<button class="${KIND[k].c}" aria-pressed="${!!(a&&a.kind===k)}" data-att="${k}" data-emp="${esc(e.id)}" ${dis}>${KIND[k].l} <span class="pts" style="opacity:.75">${signed(Number(S.rules[k])||0)}</span></button>`).join('')}</div></div>`}).join('')+'</div>';
   return h;
 }
@@ -837,8 +853,8 @@ function viewStaff(){
 function viewUsers(){
   let h=`<div class="bar"><div class="sec"><h2>المستخدمون</h2><p class="hint">كل موظف يحتاج حساباً بصلاحية «موظف» حتى يسجّل حضوره. وشاشة المكتب تحتاج حساباً بصلاحية «شاشة المكتب».</p></div><button class="btn primary" data-act="adduser">إضافة مستخدم</button></div>`;
   const us=S.users.filter(u=>u.auth).slice().sort((a,b)=>byName(a,b));
-  h+='<div class="list">'+us.map(u=>{const r=ROLES[u.role]||ROLES.viewer;return `<div class="row"><div class="who"><b>${esc(u.name)} ${u.id===S.me.id?'<span class="chip muted">أنت</span>':''}</b><span dir="ltr">${esc(u.username)}</span> <span class="chip ${r.c}">${r.l}</span>${u.role==='employee'?` <span class="chip muted">${u.empId?esc(empName(u.empId)):'غير مرتبط'}</span> <span class="chip ${u.device?'good':'warn'}">${u.device?'مربوط بجهاز':'لم يدخل بعد'}</span>${u.devReq?' <span class="chip bad">يطلب ربط موبايل جديد</span>':''}`:''}</div>
-    <div class="seg"><button data-act="edituser" data-id="${esc(u.id)}">تعديل</button>${u.devReq?`<button class="good" aria-pressed="true" data-act="devok" data-id="${esc(u.id)}">موافقة على الموبايل الجديد</button><button data-act="devno" data-id="${esc(u.id)}">رفض</button>`:''}${u.role==='employee'&&u.device?`<button data-act="resetdev" data-id="${esc(u.id)}">إعادة ضبط الجهاز</button>`:''}${u.id===S.me.id?'':`<button data-act="resetpass" data-id="${esc(u.id)}">كلمة مرور جديدة</button><button data-act="deluser" data-id="${esc(u.id)}">حذف</button>`}</div></div>`}).join('')+'</div>';
+  h+='<div class="list">'+us.map(u=>{const r=ROLES[u.role]||ROLES.viewer;return `<div class="row"><div class="who"><b>${esc(u.name)} ${u.id===S.me.id?'<span class="chip muted">أنت</span>':''}</b><span dir="ltr">${esc(u.username)}</span> <span class="chip ${r.c}">${r.l}</span>${u.role==='employee'?` <span class="chip muted">${u.empId?esc(empName(u.empId)):'غير مرتبط'}</span> `:''}</div>
+    <div class="seg"><button data-act="edituser" data-id="${esc(u.id)}">تعديل</button>${u.id===S.me.id?'':`<button data-act="resetpass" data-id="${esc(u.id)}">كلمة مرور جديدة</button><button data-act="deluser" data-id="${esc(u.id)}">حذف</button>`}</div></div>`}).join('')+'</div>';
   h+='<div class="card">'+Object.values(ROLES).map(r=>`<p class="hint"><span class="chip ${r.c}">${r.l}</span> ${r.d}</p>`).join('')+'</div>';
   return h;
 }
@@ -975,6 +991,8 @@ document.getElementById('shell').addEventListener('click',e=>{
     case 'mypass':myPassModal();break;
     case 'logout':logout();break;
     case 'punch':doPunch();break;
+    case 'wdset':{if(!isAdmin()||!emp)break;const w=Number(b.dataset.w);let d=(empDays(emp)||DUTY).slice();d=d.includes(w)?d.filter(x=>x!==w):[...d,w];d=DUTY.filter(x=>d.includes(x));
+      col('employees').doc(id).update({wdays:d}).then(()=>toast(emp.name+': '+(d.length?d.map(x=>DSH[x]).join('، '):'بدون أيام')+' + الجمعة')).catch(fail);break}
     case 'devreq':col('users').doc(S.me.id).update({devReq:devId(),devReqAt:new Date().toISOString()}).then(()=>toast('أُرسل الطلب لمدير النظام')).catch(fail);break;
     case 'devok':col('users').doc(id).update({device:usr.devReq,devReq:'',devReqAt:''}).then(()=>toast('رُبط الموبايل الجديد بحساب '+usr.name)).catch(fail);break;
     case 'devno':col('users').doc(id).update({devReq:'',devReqAt:''}).then(()=>toast('رُفض الطلب')).catch(fail);break;
