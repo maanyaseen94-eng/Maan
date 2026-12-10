@@ -222,6 +222,7 @@ D.onAuth(async (u) => {
     document.querySelectorAll(".tabs button[data-tab]").forEach((b) => b.classList.toggle("hide", !show[b.dataset.tab]));
     $("#who").textContent = (u.email || "") + (PERMS.owner ? " — المسؤول" : " — " + [PERMS.mail && "البريد", PERMS.acts && "النشاطات", PERMS.press && "التصريحات"].filter(Boolean).join(" و "));
     document.querySelector(`.tabs button[data-tab="${PERMS.mail ? "letters" : PERMS.acts ? "acts" : "press"}"]`).click();
+    if (PERMS.mail) checkImport();
   }
 });
 $("#loginView").onsubmit = async (e) => {
@@ -276,6 +277,37 @@ $("#filters").onclick = (e) => {
 };
 $("#list").onclick = (e) => { const it = e.target.closest(".item"); if (it) openEditor(letters.find((l) => l.id === it.dataset.id)); };
 $("#newBtn").onclick = () => openEditor(null);
+
+/* استيراد كتاب من «شعبة الصادر والوارد» */
+async function checkImport() {
+  let imp = null; try { imp = JSON.parse(localStorage.getItem("barid_import") || "null"); } catch (e) {}
+  if (location.hash === "#import") history.replaceState(null, "", location.pathname);
+  if (!imp || !imp.data || Date.now() - (imp.at || 0) > 6 * 3600e3) return;
+  localStorage.removeItem("barid_import");
+  const d = imp.data, imgs = (imp.pages || []).slice(0, 3);
+  await loadLetters();
+  const key = (x) => String(x || "").replace(/\s/g, "");
+  const dup = d.number && letters.find((l) => key(l.number) === key(d.number));
+  if (dup) {
+    openEditor(dup);
+    if (imgs.length && !dup.imageId) { pages = imgs; pagesChanged = true; renderThumbs(); }
+    $("#lfMsg").innerHTML = `<div class="msg">الكتاب بالعدد ${D.esc(d.number)} موجود مسبقاً في البريد — فُتح للتعديل${imgs.length && !dup.imageId ? " وأُضيفت صورته" : ""}. اضغط «حفظ الكتاب» لحفظ أي تغيير.</div>`;
+    $("#lfTitle").insertAdjacentHTML("afterend", `<div id="impNote">${$("#lfMsg").innerHTML}</div>`); $("#lfMsg").innerHTML = "";
+    return;
+  }
+  openEditor(null);
+  $("#l_name").value = d.citizenName || ""; $("#l_number").value = d.number || "";
+  $("#l_date").value = d.date || D.today(); $("#l_dest").value = d.destination || ""; $("#l_subject").value = d.subject || "";
+  if (LETTER_TYPES.some((t) => t.name === d.type)) $("#l_type").value = d.type;
+  syncTypeDays();
+  if (cur.stages[0]) { cur.stages[0].date = $("#l_date").value; renderStages(); }
+  pages = imgs; pagesChanged = imgs.length > 0; renderThumbs();
+  $("#lfTitle").textContent = "كتاب جديد — مستورد من شعبة الصادر والوارد";
+  $("#lfMsg").innerHTML = `<div class="msg">تم استيراد تفاصيل الكتاب${imgs.length ? ` وصورته (${imgs.length} ${imgs.length === 1 ? "صفحة" : "صفحات"})` : " (بدون صورة — أضفها من الأعلى)"}. أكمل <b>رقم هاتف المواطن</b> وتأكد من الاسم الثلاثي ونوع الطلب، ثم اضغط «حفظ الكتاب».</div>`;
+  document.getElementById("impNote")?.remove();
+  $("#lfTitle").insertAdjacentHTML("afterend", `<div id="impNote">${$("#lfMsg").innerHTML}</div>`); $("#lfMsg").innerHTML = "";
+  setTimeout(() => ($("#l_name").value.trim().split(/\s+/).length < 3 ? $("#l_name") : $("#l_phone")).focus(), 300);
+}
 $("#back").onclick = () => { $("#editView").classList.add("hide"); $("#listView").classList.remove("hide"); };
 
 function openEditor(l) {
@@ -285,6 +317,7 @@ function openEditor(l) {
     stages: [{ id: D.uid(), title: "صدر كتاب بالعدد", location: "مكتب النائب", date: t, note: "" }] };
   oldKeys = l?.keys || [];
   $("#lfTitle").textContent = l ? "تعديل الكتاب" : "كتاب جديد";
+  document.getElementById("impNote")?.remove();
   $("#l_name").value = cur.citizenName || ""; $("#l_phone").value = cur.phone || "";
   $("#l_number").value = cur.number || ""; $("#l_date").value = cur.date || t;
   $("#l_type").value = cur.type; $("#l_dest").value = cur.destination || "";
