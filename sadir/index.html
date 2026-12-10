@@ -752,7 +752,61 @@ function viewSadir(id){
       ${canEdit(w)?`<div style="margin-top:6px"><button class="btn btn-o btn-s" onclick="formWarid(null,'${w.id}')">تعديل الوارد</button></div>`:''}</div>`).join('')
       :'<div class="muted">لا يوجد وارد مرتبط بهذا الكتاب بعد</div>'}`,
     (ed?`<button class="btn btn-g" onclick="formWarid('${r.id}')">＋ إضافة وارد مرتبط</button>`:'')+(canEdit(r)?`<button class="btn btn-p" onclick="formSadir('${r.id}')">تعديل${!freeEdit()?` <small>(متبقٍّ ${leftTxt(r)})</small>`:''}</button>`:'')+(canDel()?`<button class="btn btn-d" onclick="delSadir('${r.id}')">حذف</button>`:'')
-    +`<button class="btn btn-o" onclick="window.print()">🖨 طباعة</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
+    +`<button class="btn btn-g" onclick="sendToBarid('${r.id}')">📮 تصدير إلى إدارة البريد</button><button class="btn btn-o" onclick="window.print()">🖨 طباعة</button><button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
+}
+
+/* ===================== تصدير إلى «إدارة البريد» (متابعة المواطن) ===================== */
+const BARID_URL = new URL('../barid/admin.html#import', location.href).href;
+async function fileBlob(meta){
+  if(meta.storage==='drive'){ const j=await driveCall({action:'get', id:meta.driveId});
+    const bin=atob(j.data), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+    return new Blob([u8],{type:j.type||meta.type||''}); }
+  let s=''; for(let k=0;k<meta.chunks;k++) s+=await DB.getChunk(meta.id+'_'+k); return await (await fetch(s)).blob();
+}
+function loadPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve();
+  return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload=()=>{ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(); };
+    sc.onerror=()=>rej(new Error('تعذر تحميل قارئ PDF')); document.head.appendChild(sc); });
+}
+function canvasJpeg(src,w,h,max=1400,q=0.7){ const k=Math.min(1,max/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',q); }
+async function blobPages(b,name,room){
+  const out=[];
+  if(/pdf/i.test(b.type)||/\.pdf$/i.test(name)){
+    await loadPdfJs(); const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await b.arrayBuffer())}).promise;
+    for(let i=1;i<=Math.min(pdf.numPages,room);i++){ const pg=await pdf.getPage(i); const vp=pg.getViewport({scale:2});
+      const c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height; await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      out.push(canvasJpeg(c,c.width,c.height)); }
+  } else if(/^image\//i.test(b.type)||/\.(jpe?g|png|webp|gif|bmp)$/i.test(name)){
+    const u=URL.createObjectURL(b); try{ const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=u; });
+      out.push(canvasJpeg(img,img.naturalWidth,img.naturalHeight)); } finally{ URL.revokeObjectURL(u); }
+  }
+  return out;
+}
+function guessBaridType(r){
+  const t=`${r.subject||''} ${r.notes||''}`;
+  const map=[['تعيين','طلب تعيين'],['علاج','طلب علاج'],['نقل','طلب نقل'],['مساعد','طلب مساعدة'],['شكو','شكوى']];
+  const f=map.find(([k])=>t.includes(k)); return f?f[1]:'معاملة رسمية';
+}
+async function sendToBarid(id){
+  const r=S.sadir.find(x=>x.id===id); if(!r) return;
+  const win=window.open('about:blank','_blank');
+  loading(true,'جاري تجهيز صورة الكتاب وتفاصيله...');
+  try{
+    const pages=[];
+    const files=[...(r.files||[])].sort((a,b)=>(b.scanned?1:0)-(a.scanned?1:0));
+    for(const m of files){ if(pages.length>=3) break;
+      if(!/pdf|image/i.test(m.type||'') && !/\.(pdf|jpe?g|png|webp|gif|bmp)$/i.test(m.name||'')) continue;
+      try{ pages.push(...await blobPages(await fileBlob(m), m.name||'', 3-pages.length)); }catch(e){ console.warn(e); } }
+    const data={ citizenName:r.requester||'', number:bn(r), date:r.bookDate||today(), type:guessBaridType(r),
+      destination:r.entity||'', subject:r.subject||'', notes:r.notes||'' };
+    try{ localStorage.setItem('barid_import', JSON.stringify({v:1, from:'sadir', sadirId:r.id, at:Date.now(), data, pages})); }
+    catch(e){ pages.length=0; localStorage.setItem('barid_import', JSON.stringify({v:1, from:'sadir', sadirId:r.id, at:Date.now(), data, pages:[]})); toast('الصور كبيرة جداً — سيُرسل الكتاب بدون صورة، أضفها يدوياً هناك','w',7000); }
+    if(win) win.location.href=BARID_URL; else location.href=BARID_URL;
+    toast(pages.length?`تم تجهيز الكتاب مع ${pages.length} ${pages.length===1?'صفحة':'صفحات'} — راجعه في «إدارة البريد» ثم احفظ`:'تم تجهيز تفاصيل الكتاب (لا توجد صورة مرفقة) — أكمل في «إدارة البريد»','s',7000);
+  }catch(e){ if(win) win.close(); toast('تعذر التصدير: '+esc(e.message),'e',7000); }
+  finally{ loading(false); }
 }
 async function delSadir(id){
   if(!canDel()) return toast('لا تملك صلاحية الحذف — يمنحها مدير النظام من «المستخدمون»','e');
