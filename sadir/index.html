@@ -756,7 +756,7 @@ function viewSadir(id){
 }
 
 /* ===================== تصدير إلى «إدارة البريد» (متابعة المواطن) ===================== */
-const BARID_URL = new URL('../barid/admin.html#import', location.href).href;
+const BARID_ORIGIN = 'https://barid.odayawad.com', BARID_URL = BARID_ORIGIN+'/admin#import';
 async function fileBlob(meta){
   if(meta.storage==='drive'){ const j=await driveCall({action:'get', id:meta.driveId});
     const bin=atob(j.data), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
@@ -792,6 +792,7 @@ function guessBaridType(r){
 async function sendToBarid(id){
   const r=S.sadir.find(x=>x.id===id); if(!r) return;
   const win=window.open('about:blank','_blank');
+  if(!win) return toast('المتصفح منع فتح نافذة «إدارة البريد» — اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة','e',8000);
   loading(true,'جاري تجهيز صورة الكتاب وتفاصيله...');
   try{
     const pages=[];
@@ -801,11 +802,16 @@ async function sendToBarid(id){
       try{ pages.push(...await blobPages(await fileBlob(m), m.name||'', 3-pages.length)); }catch(e){ console.warn(e); } }
     const data={ citizenName:r.requester||'', number:bn(r), date:r.bookDate||today(), type:guessBaridType(r),
       destination:r.entity||'', subject:r.subject||'', notes:r.notes||'' };
-    try{ localStorage.setItem('barid_import', JSON.stringify({v:1, from:'sadir', sadirId:r.id, at:Date.now(), data, pages})); }
-    catch(e){ pages.length=0; localStorage.setItem('barid_import', JSON.stringify({v:1, from:'sadir', sadirId:r.id, at:Date.now(), data, pages:[]})); toast('الصور كبيرة جداً — سيُرسل الكتاب بدون صورة، أضفها يدوياً هناك','w',7000); }
-    if(win) win.location.href=BARID_URL; else location.href=BARID_URL;
+    const payload={v:1, from:'sadir', sadirId:r.id, at:Date.now(), data, pages};
+    let done=false;
+    const onMsg=e=>{ if(e.origin!==BARID_ORIGIN || e.source!==win) return;
+      if(e.data==='barid-ready') win.postMessage({type:'barid-import', payload}, BARID_ORIGIN);
+      else if(e.data==='barid-ack'){ done=true; removeEventListener('message',onMsg); } };
+    addEventListener('message',onMsg);
+    setTimeout(()=>{ if(!done){ removeEventListener('message',onMsg); toast('لم تستلم «إدارة البريد» بيانات الكتاب — أعد المحاولة','e',8000); } },180000);
+    win.location.href=BARID_URL;
     toast(pages.length?`تم تجهيز الكتاب مع ${pages.length} ${pages.length===1?'صفحة':'صفحات'} — راجعه في «إدارة البريد» ثم احفظ`:'تم تجهيز تفاصيل الكتاب (لا توجد صورة مرفقة) — أكمل في «إدارة البريد»','s',7000);
-  }catch(e){ if(win) win.close(); toast('تعذر التصدير: '+esc(e.message),'e',7000); }
+  }catch(e){ win.close(); toast('تعذر التصدير: '+esc(e.message),'e',7000); }
   finally{ loading(false); }
 }
 async function delSadir(id){
