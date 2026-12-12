@@ -497,6 +497,17 @@ async function createAuthUser(email,pass){
 }
 const authErr=e=>({'auth/email-already-in-use':'اسم الدخول مستخدم مسبقاً','auth/weak-password':'كلمة المرور ضعيفة، 6 أحرف على الأقل','auth/wrong-password':'اسم الدخول أو كلمة المرور غير صحيحة','auth/user-not-found':'اسم الدخول أو كلمة المرور غير صحيحة','auth/invalid-credential':'اسم الدخول أو كلمة المرور غير صحيحة','auth/invalid-login-credentials':'اسم الدخول أو كلمة المرور غير صحيحة','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة','auth/network-request-failed':'لا يوجد اتصال بالإنترنت','auth/operation-not-allowed':'تسجيل الدخول بالبريد غير مفعّل في Firebase','auth/requires-recent-login':'لأمان حسابك، اخرج وادخل من جديد ثم غيّر كلمة المرور'}[e&&e.code]||'حدث خطأ: '+((e&&e.code)||'غير معروف'));
 function empOptions(sel){return '<option value="">— بدون —</option>'+S.emps.slice().sort((a,b)=>byName(a,b)).map(e=>`<option value="${esc(e.id)}" ${sel===e.id?'selected':''}>${esc(e.name)}${e.archived?' (مؤرشف)':''}</option>`).join('')}
+function noticeModal(){
+  modal(`<h3>تعديل لائحة النقاط وتوزيع النقاط</h3><p class="hint">هذا النص للعرض فقط. أرقام الاحتساب الفعلية تُعدَّل من خانات «إعدادات الاحتساب» تحت اللائحة.</p>
+    <textarea id="nt" rows="18" style="width:100%;line-height:1.9;font-size:1rem">${esc(S.notice||NOTICE)}</textarea><p class="err" id="ne"></p>
+    <div class="acts"><button class="btn primary" id="ok">حفظ</button><button class="btn" id="rs">استرجاع النص الأصلي</button><button class="btn" id="cn">إلغاء</button></div>`,m=>{
+    m.style.width='min(780px,100%)';const ta=m.querySelector('#nt');
+    m.querySelector('#cn').onclick=close;
+    m.querySelector('#rs').onclick=()=>{ta.value=NOTICE};
+    m.querySelector('#ok').onclick=async()=>{const t=ta.value.replace(/\s+$/,'');if(!t.trim()){m.querySelector('#ne').textContent='اكتب نص اللائحة';return}
+      close();try{await col('config').doc('notice').set({text:t,at:new Date().toISOString(),by:S.me.name});toast('حُفظت لائحة النقاط')}catch(e){fail(e)}};
+  });
+}
 function userModal(u){
   modal(`<h3>${u?'تعديل المستخدم':'إضافة مستخدم'}</h3>
     <label class="f">الاسم الظاهر<input id="un" type="text" value="${esc(u?.name||'')}" placeholder="مثال: علي حسين"></label>
@@ -603,6 +614,7 @@ const snapList=(q,key,flag)=>unsubs.push(q.onSnapshot(s=>{S[key]=s.docs.map(d=>(
 const snapCfg=()=>{
   unsubs.push(col('config').doc('schedule').onSnapshot(s=>{S.sched=s.exists?{...DEF_SCHED,...s.data()}:{...DEF_SCHED};render()},onErr));
   unsubs.push(col('config').doc('rules').onSnapshot(s=>{S.rules=s.exists?{...DEF_RULES,...s.data()}:{...DEF_RULES};render()},onErr));
+  unsubs.push(col('config').doc('notice').onSnapshot(s=>{S.notice=s.exists?(s.data().text||''):'';render()},onErr));
 };
 function subPunches(){
   if(punchUnsub){punchUnsub();punchUnsub=null}
@@ -861,7 +873,7 @@ function viewUsers(){
 const NOTICE='لائحة النقاط\n \n1-    تمنح نقطة واحدة ( 1 ) للحضور في اليوم الواحد .\n2-    تمنح نقاط اضافية من صلاحية سكرتير النائب او المساعد لمن يؤدي مهام اضافية .\n3-    يتم خصم عشرة نقاط ( 10 ) عن الغياب بدون عذر رسمي تحريري .\n4-    يتم خصم نقطتان ( 2 ) في حال طلب اجازة .\n5-    يتم خصم خمسة نقاط ( 5 ) في حال كانت هنالك عقوبة ( توبيخ او عقوبة اخرى )\n \n \nتوزيع النقاط\n \n1-    اكمال طلب شخصي ( 25 ) خمسة و عشرون نقطة تخصم من الرصيد .\n2-    تعيين  للفرد الواحد ( 100 ) مائة نقطة تخصم من الرصيد .\n3-    اي خدمات اخرى تحدد النقاط من صلاحية سكرتير النائب او المساعد تخصم من الرصيد .';
 function viewRules(){
   const ru=S.rules;const v=k=>Number(ru[k])||0;
-  const notice=`<div class="card notice"><div class="notice-txt">${esc(NOTICE)}</div></div>`;
+  const notice=`<div class="card notice"><div class="notice-txt">${esc(S.notice||NOTICE)}</div>${isAdmin()?'<div><button class="btn sm primary" data-act="editnotice">تعديل نص اللائحة وتوزيع النقاط</button></div>':''}</div>`;
   if(!isAdmin())return '';
   return notice+`<div class="card"><h2>إعدادات الاحتساب (للمدير فقط)</h2><p class="hint">الأرقام التي يحسب بها التطبيق، وهي مطابقة للائحة أعلاه.</p></div><div class="card"><h2>كسب النقاط وخصمها</h2><p class="hint">ما يُضاف أو يُخصم عن كل يوم دوام. اكتب رقماً سالباً للخصم. التغيير يسري على التسجيلات الجديدة فقط.</p>
     <div class="rules">${ATT.map(k=>`<label class="f">${KIND[k].l}<input type="number" step="1" id="r_${k}" value="${v(k)}"></label>`).join('')}
@@ -989,6 +1001,7 @@ document.getElementById('shell').addEventListener('click',e=>{
     case 'deluser':if(usr.role==='admin'&&S.users.filter(x=>x.role==='admin'&&x.auth).length<2){toast('لا يمكن حذف آخر مدير نظام');break}
       confirmBox('حذف المستخدم '+usr.name+'؟','لن يستطيع الدخول بعد الآن. قيوده السابقة تبقى في السجل.','حذف',async()=>{try{const bt=db.batch();bt.delete(col('users').doc(id));if(usr.username)bt.delete(col('usernames').doc(usr.username));await bt.commit();toast('حُذف المستخدم')}catch(err){fail(err)}});break;
     case 'mypass':myPassModal();break;
+    case 'editnotice':if(isAdmin())noticeModal();break;
     case 'logout':logout();break;
     case 'punch':doPunch();break;
     case 'wdset':{if(!isAdmin()||!emp)break;const w=Number(b.dataset.w);let d=(empDays(emp)||DUTY).slice();d=d.includes(w)?d.filter(x=>x!==w):[...d,w];d=DUTY.filter(x=>d.includes(x));
