@@ -263,7 +263,7 @@ const ATT=['present','late','absent','excused','leave'];
 const SVC={personal:{l:'إكمال طلب شخصي',k:'svc_personal'},appoint:{l:'تعيين فرد',k:'svc_appoint'},other:{l:'خدمة أخرى',k:null}};
 const RQS={pending:{l:'قيد الانتظار',c:'warn'},done:{l:'منجز',c:'good'},rejected:{l:'مرفوض',c:'muted'}};
 const ROLES={admin:{l:'مدير النظام',c:'acc',d:'كل الصلاحيات: الموظفون، المستخدمون، لائحة النقاط، أيام وأوقات الدوام، حذف القيود'},recorder:{l:'مسجّل دوام',c:'gold',d:'تسجيل الحضور والغياب والمكافآت والعقوبات، وتحديد أيام وأوقات الدوام'},viewer:{l:'اطلاع فقط',c:'muted',d:'يرى الحضور والترتيب والسجل دون تعديل'},employee:{l:'موظف',c:'good',d:'يسجّل دخوله وخروجه بمسح رمز شاشة المكتب، ويرى صفحته ونقاطه فقط'},kiosk:{l:'شاشة المكتب',c:'info',d:'جهاز ثابت بالمكتب يعرض رمز الحضور المتغيّر كل 30 ثانية، ولا يرى أي بيانات'}};
-const TABS=[['day','الدوام اليومي'],['register','السجل الشهري'],['points','النقاط والترتيب'],['requests','الطلبات'],['log','القيود'],['sched','أيام الدوام','rec'],['staff','الموظفون','admin'],['users','المستخدمون','admin'],['rules','لائحة النقاط']];
+const TABS=[['day','الدوام اليومي'],['register','السجل الشهري'],['points','النقاط والترتيب'],['requests','الطلبات'],['log','القيود'],['sched','أيام الدوام','rec'],['staff','الموظفون','admin'],['users','المستخدمون','admin'],['rules','لائحة النقاط','admin']];
 const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const WDS=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
 const CODE={present:'ح',late:'ت',absent:'غ',excused:'ع',leave:'إ'};
@@ -862,7 +862,7 @@ const NOTICE='لائحة النقاط\n \n1-    تمنح نقطة واحدة ( 1
 function viewRules(){
   const ru=S.rules;const v=k=>Number(ru[k])||0;
   const notice=`<div class="card notice"><div class="notice-txt">${esc(NOTICE)}</div></div>`;
-  if(!isAdmin())return notice;
+  if(!isAdmin())return '';
   return notice+`<div class="card"><h2>إعدادات الاحتساب (للمدير فقط)</h2><p class="hint">الأرقام التي يحسب بها التطبيق، وهي مطابقة للائحة أعلاه.</p></div><div class="card"><h2>كسب النقاط وخصمها</h2><p class="hint">ما يُضاف أو يُخصم عن كل يوم دوام. اكتب رقماً سالباً للخصم. التغيير يسري على التسجيلات الجديدة فقط.</p>
     <div class="rules">${ATT.map(k=>`<label class="f">${KIND[k].l}<input type="number" step="1" id="r_${k}" value="${v(k)}"></label>`).join('')}
     <label class="f">العقوبة (توبيخ أو غيره) · تُخصم<input type="number" min="0" step="1" id="r_penalty" value="${v('penalty')}"></label></div>
@@ -917,7 +917,7 @@ function viewEmp(){
 function render(){
   if(!S.me||S.me.role==='kiosk')return;
   const emp=S.me.role==='employee';
-  const tabs=emp?[['me','حضوري'],['mypage','صفحتي'],['rules','لائحة النقاط']]:TABS.filter(t=>!t[2]||(t[2]==='rec'?canRecord():isAdmin()));
+  const tabs=emp?[['me','حضوري'],['mypage','صفحتي']]:TABS.filter(t=>!t[2]||(t[2]==='rec'?canRecord():isAdmin()));
   if(S.tab!=='emp'&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
   document.getElementById('tabs').innerHTML=tabs.map(t=>`<button role="tab" data-tab="${t[0]}" aria-selected="${S.tab===t[0]}">${t[1]}</button>`).join('');
   const r=ROLES[S.me.role]||ROLES.viewer;
