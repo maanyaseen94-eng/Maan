@@ -636,7 +636,7 @@ function renderLists(){
   document.getElementById("stList").innerHTML = STATEMENTS.map(s=>`<div class="statement"><div class="date">${dAr(s.d)}</div><p>${L(s.t)}</p><div class="who">— ${chairName}${chairTitle}</div></div>`).join("");
   const ROLE={chair:{ar:"رئيس اللجنة المالية",en:"Chair of the Finance Committee"},first:{ar:"النائب الأول لرئيس اللجنة المالية",en:"First Deputy Chair"},second:{ar:"نائب رئيس اللجنة المالية",en:"Deputy Chair"},member:{ar:"عضو اللجنة",en:"Committee Member"}};
   const card=(m,cls="")=>`<div class="member ${cls}"><div class="av">${m.img?`<img src="${m.img}" alt="">`:"👤"}</div><div class="n">${L(m.n)}</div><div class="r">${L(m.rank?ROLE[m.rank]:m.r)}</div></div>`;
-  const leadOrder=["first","chair","second"];
+  const leadOrder=["second","chair","first"];
   const leads=leadOrder.map(k=>MEMBERS.find(m=>m.rank===k)).filter(Boolean);
   const rest=MEMBERS.filter(m=>!leadOrder.includes(m.rank)).sort((a,b)=>(a.order??0)-(b.order??0));
   document.getElementById("memLeads").innerHTML = leads.map(m=>card(m,"lead "+m.rank)).join("");
