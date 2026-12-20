@@ -360,16 +360,9 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
   </div>
 </section>
 
-<!-- الخط الزمني -->
-<section id="timeline" class="alt">
-  <div class="container">
-    <div class="sec-head"><div class="eyebrow" data-t="tlE"></div><h2 class="h-title" data-t="tlT"></h2></div>
-    <div class="timeline" id="tlList"></div>
-  </div>
-</section>
 
 <!-- الحسابات الختامية -->
-<section id="final">
+<section id="final" class="alt">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="finE"></div><h2 class="h-title" data-t="finT"></h2><p data-t="finP"></p></div>
     <div class="table-wrap"><table id="tblFinal"></table></div>
@@ -377,7 +370,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 </section>
 
 <!-- القوانين -->
-<section id="laws" class="alt">
+<section id="laws">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="lawE"></div><h2 class="h-title" data-t="lawT"></h2></div>
     <div class="toolbar">
@@ -389,7 +382,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 </section>
 
 <!-- النشاطات -->
-<section id="activities">
+<section id="activities" class="alt">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="actE"></div><h2 class="h-title" data-t="actT"></h2></div>
     <div class="grid-3" id="actList"></div>
@@ -397,7 +390,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 </section>
 
 <!-- التصريحات -->
-<section id="statements" class="alt">
+<section id="statements">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="stE"></div><h2 class="h-title" data-t="stT"></h2></div>
     <div class="grid-3" id="stList"></div>
@@ -405,7 +398,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 </section>
 
 <!-- الأعضاء -->
-<section id="members">
+<section id="members" class="alt">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="memE"></div><h2 class="h-title" data-t="memT"></h2></div>
     <div class="grid-4" id="memList"></div>
@@ -413,7 +406,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 </section>
 
 <!-- الوثائق -->
-<section id="docs" class="alt">
+<section id="docs">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="docE"></div><h2 class="h-title" data-t="docT"></h2></div>
     <div class="tabs" id="docTabs"></div>
@@ -422,7 +415,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 </section>
 
 <!-- الأسئلة -->
-<section id="faq">
+<section id="faq" class="alt">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="faqE"></div><h2 class="h-title" data-t="faqT"></h2></div>
     <div id="faqList"></div>
@@ -434,7 +427,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 </section>
 
 <!-- التواصل -->
-<section id="contact" class="alt">
+<section id="contact">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="conE"></div><h2 class="h-title" data-t="conT"></h2></div>
     <div class="grid-2">
@@ -476,7 +469,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 /* ================= ٢) النصوص الثابتة بالواجهة ================= */
 const T = {
  ar:{rep:"جمهورية العراق",cor:"مجلس النواب العراقي",com:"اللجنة المالية النيابية",searchPh:"ابحث في الموقع...",urgent:"عاجل",
-  nav:{home:"الرئيسية",about:"عن اللجنة",budget:"الموازنات",execution:"التنفيذ الفعلي",citizen:"موازنة المواطن",timeline:"الخط الزمني",laws:"القوانين",activities:"النشاطات",statements:"التصريحات",members:"الأعضاء",docs:"الوثائق",contact:"تواصل معنا"},
+  nav:{home:"الرئيسية",about:"عن اللجنة",budget:"الموازنات",execution:"التنفيذ الفعلي",citizen:"موازنة المواطن",laws:"القوانين",activities:"النشاطات",statements:"التصريحات",members:"الأعضاء",docs:"الوثائق",contact:"تواصل معنا"},
   heroT:"الشفافية المالية <em>حقٌّ للمواطن</em>",heroP:"المنصة الرسمية للجنة المالية النيابية لعرض الموازنات الاتحادية والبيانات المالية للدولة، والقوانين المالية، ونشاطات اللجنة وتصريحاتها.",heroB1:"استعرض الموازنة",heroB2:"قدّم طلباً أو مقترحاً",quick:"مؤشرات سريعة",
   qRate:"سعر الصرف الرسمي",qOil:"سعر النفط المعتمد بالموازنة",qExp:"إجمالي نفقات 2024",qNext:"الموازنة القادمة",
   kRev:"الإيرادات",kExp:"النفقات",kDef:"العجز",kOil:"نسبة النفط من الإيرادات",tril:"تريليون دينار",ofRev:"من الإيرادات",na:"غير متوفر",
@@ -497,7 +490,7 @@ const T = {
   rel:["مجلس النواب العراقي","وزارة المالية","وزارة التخطيط","البنك المركزي العراقي","ديوان الرقابة المالية"],soc:{facebook:"فيسبوك",x:"إكس",telegram:"تلغرام",youtube:"يوتيوب"},
   sample:"⚠️ نص تجريبي — يُستبدل بالمحتوى الحقيقي",theme:"🌙",themeD:"☀️",langBtn:"English"},
  en:{rep:"Republic of Iraq",cor:"Iraqi Council of Representatives",com:"Parliamentary Finance Committee",searchPh:"Search the site...",urgent:"Breaking",
-  nav:{home:"Home",about:"About",budget:"Budgets",execution:"Execution",citizen:"Citizen Budget",timeline:"Timeline",laws:"Laws",activities:"Activities",statements:"Statements",members:"Members",docs:"Documents",contact:"Contact"},
+  nav:{home:"Home",about:"About",budget:"Budgets",execution:"Execution",citizen:"Citizen Budget",laws:"Laws",activities:"Activities",statements:"Statements",members:"Members",docs:"Documents",contact:"Contact"},
   heroT:"Financial transparency is <em>every citizen's right</em>",heroP:"The official platform of the Parliamentary Finance Committee presenting federal budgets, state financial data, fiscal laws, and the committee's activities and statements.",heroB1:"Explore the budget",heroB2:"Submit a request",quick:"Quick indicators",
   qRate:"Official exchange rate",qOil:"Budget oil price",qExp:"Total 2024 expenditure",qNext:"Next budget",
   kRev:"Revenues",kExp:"Expenditure",kDef:"Deficit",kOil:"Oil share of revenue",tril:"trillion IQD",ofRev:"of revenue",na:"N/A",
@@ -622,7 +615,6 @@ function renderCitizen(){
 
 function renderLists(){
   document.getElementById("steps").innerHTML = STEPS.map(s=>`<div class="step"><div class="i">${s.i}</div><b>${L(s.t)}</b><p>${L(s.p)}</p></div>`).join("");
-  document.getElementById("tlList").innerHTML = TIMELINE.map(x=>`<div class="tl"><div class="d">${dAr(x.d)}</div><div class="t">${L(x.t)}</div><div class="p">${L(x.p)}</div></div>`).join("");
   document.getElementById("tblFinal").innerHTML = `<tr><th>${t("year")}</th><th>${t("status")}</th></tr>`+FINAL_ACCOUNTS.map(f=>`<tr><td class="num">${f.y}</td><td>${L(f.s)}</td></tr>`).join("");
   document.getElementById("actList").innerHTML = ACTIVITIES.map(a=>`<article class="news"><div class="img">${a.img?`<img src="${a.img}" alt="">`:a.i}</div><div class="body"><div class="date">${dAr(a.d)}</div><h3>${L(a.t)}</h3><p>${L(a.p)}</p></div></article>`).join("");
   document.getElementById("stList").innerHTML = STATEMENTS.map(s=>`<div class="statement"><div class="date">${dAr(s.d)}</div><p>${L(s.t)}</p><div class="who">— ${L(s.w)}</div></div>`).join("");

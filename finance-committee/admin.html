@@ -134,8 +134,6 @@ const S = {
     fields:[{k:"year",l:"السنة",type:"text"},{k:"status",l:"الحالة",type:"select",opts:{law:"مُقرّة",noTables:"بلا جداول",none:"لم تُقر",est:"تقديرات"}},
       {k:"revenue",l:"بنود الإيرادات",type:"rows"},{k:"expense",l:"بنود النفقات",type:"rows"},{k:"deficit",l:"العجز (تريليون دينار)",type:"number"},
       {k:"note",l:"ملاحظة تظهر فوق الجدول",type:"biArea"},{k:"src",l:"المصدر",type:"biArea"}]},
-  timeline:{t:"الخط الزمني",icon:"🕒",def:"TIMELINE",sort:(a,b)=>(a.d||"").localeCompare(b.d||""),
-    cols:x=>[null,x.t?.ar,x.d],fields:[{k:"d",l:"التاريخ",type:"date"},{k:"t",l:"العنوان",type:"bi"},{k:"p",l:"التفاصيل",type:"bi"}]},
   finalAccounts:{t:"الحسابات الختامية",icon:"🧾",def:"FINAL_ACCOUNTS",
     cols:x=>[null,x.y,x.s?.ar],fields:[{k:"y",l:"السنة",type:"text"},{k:"s",l:"الحالة",type:"bi"},{k:"order",l:"الترتيب",type:"number"}]},
   faq:{t:"الأسئلة الشائعة",icon:"❓",def:"FAQ",
