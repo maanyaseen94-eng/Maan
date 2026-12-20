@@ -70,6 +70,14 @@ nav.main ul{list-style:none;display:flex;gap:0;flex-wrap:wrap}
 nav.main a{display:block;padding:14px 11px;font-weight:700;font-size:14.5px;color:var(--text);border-bottom:3px solid transparent}
 nav.main a:hover,nav.main a.active{border-bottom-color:var(--gold);color:var(--green)}
 [data-theme="dark"] nav.main a:hover,[data-theme="dark"] nav.main a.active{color:var(--gold2)}
+nav.main li.more{position:relative}
+nav.main #moreBtn{line-height:1.8;background:none;border:0;border-bottom:3px solid transparent;font-family:inherit;font-weight:700;font-size:14.5px;color:var(--text);padding:14px 11px;cursor:pointer}
+nav.main #moreBtn:hover,nav.main #moreBtn.active{border-bottom-color:var(--gold);color:var(--green)}
+nav.main #moreBtn span{font-size:11px}
+nav.main ul.drop{display:none;position:absolute;top:100%;inset-inline-start:0;min-width:210px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:0 0 12px 12px;box-shadow:var(--shadow);flex-direction:column;padding:6px 0;z-index:60}
+nav.main ul.drop.open{display:flex}
+nav.main ul.drop a{border-bottom:0;padding:10px 18px}
+nav.main ul.drop a:hover,nav.main ul.drop a.active{background:var(--soft)}
 .menu-btn{display:none;background:none;border:0;font-size:26px;color:var(--text);padding:10px;cursor:pointer}
 
 /* البطل */
@@ -264,6 +272,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
   .menu-btn{display:block}
   nav.main ul{display:none;flex-direction:column;width:100%;padding-bottom:8px}
   nav.main ul.open{display:flex}
+  nav.main ul.drop{position:static;box-shadow:none;border:0;border-inline-start:3px solid var(--gold);border-radius:0;margin-inline-start:12px}
   nav.main .container{flex-wrap:wrap}
   .brand-text .l3{font-size:21px} .brand-search{display:none}
   .emblem{width:64px;height:64px}
@@ -587,8 +596,12 @@ function applyStatic(){
   document.getElementById("yr").textContent = new Date().getFullYear();
   document.getElementById("emblem").classList.toggle("has-logo",!!SITE.logo);
   document.getElementById("emblem").innerHTML = SITE.logo ? `<img src="${SITE.logo}" alt="">` : `<span>${lang==="ar"?"ضع<br>الشعار<br>هنا":"Logo<br>here"}</span>`;
-  document.getElementById("menu").innerHTML = Object.entries(t("nav")).map(([k,v])=>`<li><a href="#${k}">${v}</a></li>`).join("");
-  document.querySelectorAll("#menu a").forEach(a=>a.onclick=()=>document.getElementById("menu").classList.remove("open"));
+  const NAV=t("nav"), MAIN=["home","about","activities","statements","contact"];
+  const moreKeys=Object.keys(NAV).filter(k=>!MAIN.includes(k));
+  document.getElementById("menu").innerHTML = MAIN.map(k=>`<li><a href="#${k}">${NAV[k]}</a></li>`).join("") +
+    `<li class="more"><button type="button" id="moreBtn" aria-expanded="false">${lang==="ar"?"المزيد":"More"} <span>▾</span></button><ul class="drop" id="moreDrop">${moreKeys.map(k=>`<li><a href="#${k}">${NAV[k]}</a></li>`).join("")}</ul></li>`;
+  document.getElementById("moreBtn").onclick=e=>{ e.stopPropagation(); const d=document.getElementById("moreDrop"), o=d.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded",o); };
+  document.querySelectorAll("#menu a").forEach(a=>a.onclick=()=>{ document.getElementById("menu").classList.remove("open"); document.getElementById("moreDrop").classList.remove("open"); });
   document.getElementById("tickerMove").innerHTML = TICKER.map(x=>`<span>◆ ${L(x)}</span>`).join("");
   document.getElementById("tasks").innerHTML = TASKS.map(x=>`<li>${L(x)}</li>`).join("");
   document.getElementById("fType").innerHTML = t("fTypes").map((o,i)=>`<option value="${i?o:""}">${o}</option>`).join("");
@@ -757,10 +770,12 @@ function route(){
   PAGE_MAP[p].forEach((id,i)=>{ const el=document.getElementById(id); if(!el) return; el.style.display=""; el.classList.add("page-view");
     if(el.tagName==="SECTION") el.classList.toggle("alt", i%2===1); });
   document.querySelectorAll("#menu a").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+p));
+  const mb=document.getElementById("moreBtn"); if(mb) mb.classList.toggle("active",!!document.querySelector("#moreDrop a.active"));
   scrollTo({top:0});
   setTimeout(()=>Object.values(charts).forEach(c=>c&&c.resize()),50);
 }
 addEventListener("hashchange",route);
+document.addEventListener("click",()=>{ const d=document.getElementById("moreDrop"); if(d) d.classList.remove("open"); });
 renderAll();
 route();
 </script>
