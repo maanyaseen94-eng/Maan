@@ -108,9 +108,9 @@ tr:hover td{background:#f7f9f4}
 
 <div id="modal" class="modal hidden"><div class="box"><h3 id="mTitle"></h3><form id="mForm"></form></div></div>
 
-<script src="defaults.js"></script>
+<script src="defaults.js?v=20261220b"></script>
 <script type="module">
-import cfg from "./firebase-config.js";
+import cfg from "./firebase-config.js?v=20261220b";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, doc, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";

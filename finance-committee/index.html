@@ -501,7 +501,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 <div id="lb" class="lb hidden"><button class="x" id="lbX" aria-label="إغلاق">×</button><button class="pv" id="lbP" aria-label="السابقة">›</button><img id="lbImg" alt=""><button class="nx" id="lbN" aria-label="التالية">‹</button><div class="cnt" id="lbC"></div></div>
 <button class="to-top" id="toTop" onclick="scrollTo({top:0})">↑</button>
 
-<script src="defaults.js"></script>
+<script src="defaults.js?v=20261220b"></script>
 <script>
 /* ================= ٢) النصوص الثابتة بالواجهة ================= */
 const T = {
@@ -741,7 +741,7 @@ renderAll();
 
 <script type="module">
 /* تحميل المحتوى من Firebase — إذا الإعدادات مو مضبوطة، الموقع يشتغل بالبيانات الافتراضية */
-import cfg from "./firebase-config.js";
+import cfg from "./firebase-config.js?v=20261220b";
 if (cfg.apiKey && !cfg.apiKey.startsWith("PUT")) {
   const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
   const { getFirestore, collection, getDocs, getDoc, doc, addDoc, serverTimestamp, query, where } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
