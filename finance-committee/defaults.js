@@ -4,7 +4,7 @@
    الأرقام بالتريليون دينار عراقي
    ================================================================= */
 var SITE = {
-  logo: "",               // ضع رابط صورة الشعار هنا، مثلاً "logo.png"
+  logo: "logo.png",               // ضع رابط صورة الشعار هنا، مثلاً "logo.png"
   social: {facebook:"#", x:"#", telegram:"#", youtube:"#"},
   contact: [
     {k:{ar:"العنوان",en:"Address"}, v:{ar:"بغداد — مجلس النواب العراقي",en:"Baghdad — Council of Representatives"}},
