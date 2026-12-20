@@ -119,10 +119,25 @@ var STATEMENTS = [
   {d:"2026-12-02",w:{ar:"بيان اللجنة",en:"Committee statement"},t:{ar:"نص البيان يُكتب هنا.",en:"Statement text here."}}
 ];
 var MEMBERS = [
-  {n:{ar:"الاسم الكامل",en:"Full name"},r:{ar:"رئيس اللجنة",en:"Chair"},img:""},
-  {n:{ar:"الاسم الكامل",en:"Full name"},r:{ar:"نائب الرئيس",en:"Deputy Chair"},img:""},
-  {n:{ar:"الاسم الكامل",en:"Full name"},r:{ar:"المقرر",en:"Rapporteur"},img:""},
-  {n:{ar:"الاسم الكامل",en:"Full name"},r:{ar:"عضو",en:"Member"},img:""}
+  {n:{ar:"الاسم",en:"Name"}, rank:"chair", img:"", order:1},
+  {n:{ar:"الاسم",en:"Name"}, rank:"first", img:"", order:2},
+  {n:{ar:"الاسم",en:"Name"}, rank:"second", img:"", order:3},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:4},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:5},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:6},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:7},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:8},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:9},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:10},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:11},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:12},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:13},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:14},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:15},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:16},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:17},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:18},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:19}
 ];
 var DOCS = [
   {c:"budget",t:{ar:"قانون الموازنة رقم 13 لسنة 2023 — النص الكامل",en:"Budget Law No. 13/2023 — full text"},u:"#"},
