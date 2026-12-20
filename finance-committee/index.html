@@ -166,12 +166,28 @@ tr.total td{background:#ece5c8 !important;font-weight:800;color:#1b2830}
 /* أخبار وتصريحات */
 .news{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s}
 .news:hover{transform:translateY(-4px)}
-.news .img{height:150px;background:linear-gradient(135deg,var(--navy2),var(--green));display:grid;place-items:center;color:var(--gold2);font-size:42px}
+.news{cursor:pointer}
+.news .img{position:relative;height:170px;background:linear-gradient(135deg,var(--navy2),var(--green));display:grid;place-items:center;color:var(--gold2);font-size:42px}
 .news .img img{width:100%;height:100%;object-fit:cover}
 .news .body{padding:16px;flex:1}
 .date{font-size:13px;color:var(--gold);font-weight:800}
 .news h3{font-size:17px;margin:4px 0 6px;line-height:1.5}
-.news p{font-size:14px;color:var(--muted)}
+.news p{font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.news .pc{position:absolute;bottom:10px;inset-inline-start:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.news .more{display:inline-block;margin-top:8px;color:var(--green);font-weight:700;font-size:14px}
+.hidden{display:none!important}
+.amodal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:30px 14px}
+.amodal .box{background:var(--card);color:var(--text);border-radius:18px;max-width:960px;width:100%;padding:26px;position:relative;border-top:5px solid var(--gold)}
+.amodal .close{position:absolute;top:14px;inset-inline-end:14px;width:38px;height:38px;border-radius:50%;border:0;background:var(--soft);font-size:20px;cursor:pointer;color:var(--text)}
+.amodal h3{font-size:22px;margin:6px 0 10px;padding-inline-end:40px}
+.amodal .txt{white-space:pre-wrap;line-height:1.9}
+.agal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:18px}
+.agal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;cursor:zoom-in;display:block}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:200;display:flex;align-items:center;justify-content:center}
+.lb img{max-width:92vw;max-height:84vh;border-radius:8px}
+.lb button{position:absolute;background:rgba(255,255,255,.15);color:#fff;border:0;width:50px;height:50px;border-radius:50%;font-size:24px;cursor:pointer}
+.lb .x{top:16px;right:16px}.lb .pv{right:16px;top:50%}.lb .nx{left:16px;top:50%}
+.lb .cnt{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-weight:700}
 .statement{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative}
 .statement::before{content:"”";position:absolute;top:-8px;inset-inline-end:16px;font-size:72px;color:var(--gold2);line-height:1}
 .statement .who{font-weight:800;color:var(--green);font-size:14px;margin-top:8px}
@@ -478,6 +494,8 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
     <div class="copy">© <span id="yr"></span> — <span data-t="com"></span> · <span data-t="cor"></span></div>
   </div>
 </footer>
+<div id="actModal" class="amodal hidden"><div class="box"><button class="close" id="amClose" aria-label="إغلاق">×</button><div class="date" id="amDate"></div><h3 id="amTitle"></h3><div class="txt" id="amText"></div><div id="amInfo" style="margin-top:14px;color:var(--muted)"></div><div class="agal" id="amGal"></div></div></div>
+<div id="lb" class="lb hidden"><button class="x" id="lbX" aria-label="إغلاق">×</button><button class="pv" id="lbP" aria-label="السابقة">›</button><img id="lbImg" alt=""><button class="nx" id="lbN" aria-label="التالية">‹</button><div class="cnt" id="lbC"></div></div>
 <button class="to-top" id="toTop" onclick="scrollTo({top:0})">↑</button>
 
 <script src="defaults.js"></script>
@@ -632,7 +650,8 @@ function renderCitizen(){
 function renderLists(){
   document.getElementById("steps").innerHTML = STEPS.map(s=>`<div class="step"><div class="i">${s.i}</div><b>${L(s.t)}</b><p>${L(s.p)}</p></div>`).join("");
   document.getElementById("tblFinal").innerHTML = `<tr><th>${t("year")}</th><th>${t("status")}</th></tr>`+FINAL_ACCOUNTS.map(f=>`<tr><td class="num">${f.y}</td><td>${L(f.s)}</td></tr>`).join("");
-  document.getElementById("actList").innerHTML = ACTIVITIES.map(a=>`<article class="news"><div class="img">${a.img?`<img src="${a.img}" alt="">`:a.i}</div><div class="body"><div class="date">${dAr(a.d)}</div><h3>${L(a.t)}</h3><p>${L(a.p)}</p></div></article>`).join("");
+  document.getElementById("actList").innerHTML = ACTIVITIES.map((a,i)=>`<article class="news" data-act="${i}" tabindex="0" role="button"><div class="img">${a.img?`<img src="${a.img}" alt="">`:(a.i||"🏛️")}${a.photoCount?`<span class="pc">📷 ${a.photoCount} ${lang==="ar"?"صورة":"photos"}</span>`:""}</div><div class="body"><div class="date">${dAr(a.d)}</div><h3>${L(a.t)}</h3><p>${L(a.p)}</p><span class="more">${lang==="ar"?"عرض الخبر والصور ←":"View story & photos →"}</span></div></article>`).join("");
+  document.querySelectorAll("[data-act]").forEach(el=>{ el.onclick=()=>openAct(+el.dataset.act); el.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();openAct(+el.dataset.act);} }; });
   const chair=MEMBERS.find(m=>m.rank==="chair");
   const chairName=chair&&L(chair.n)&&!["الاسم","Name"].includes(L(chair.n))?L(chair.n)+" — ":"";
   const chairTitle=lang==="ar"?"رئيس اللجنة المالية":"Chair of the Finance Committee";
@@ -664,6 +683,39 @@ function renderDocs(cat){
   document.getElementById("docList").innerHTML = DOCS.filter(d=>cat==="all"||d.c===cat).map(d=>`<a class="doc" href="${d.u}"><div class="ic">PDF</div><div><div class="t">${L(d.t)}</div><div class="m">${L(DOC_CATS[d.c])}</div></div></a>`).join("");
 }
 
+let lbList=[],lbI=0;
+async function openAct(i){
+  const a=ACTIVITIES[i]; if(!a) return;
+  document.getElementById("amDate").textContent=dAr(a.d);
+  document.getElementById("amTitle").textContent=L(a.t);
+  document.getElementById("amText").textContent=L(a.p);
+  const g=document.getElementById("amGal"), info=document.getElementById("amInfo"); g.innerHTML=""; info.textContent="";
+  document.getElementById("actModal").classList.remove("hidden"); document.body.style.overflow="hidden";
+  let photos=[];
+  if(window.fcPhotos && a.id){ info.textContent=lang==="ar"?"جاري تحميل الصور...":"Loading photos..."; try{ photos=await window.fcPhotos(a.id); }catch(e){} }
+  if(!photos.length && a.img) photos=[a.img];
+  info.textContent=photos.length>1?(lang==="ar"?`ألبوم الصور (${photos.length} صورة)`:`Photo album (${photos.length})`):"";
+  lbList=photos;
+  g.innerHTML=photos.map((p,k)=>`<img src="${p}" data-k="${k}" alt="" loading="lazy">`).join("");
+  g.querySelectorAll("img").forEach(im=>im.onclick=()=>openLb(+im.dataset.k));
+}
+function closeAct(){ document.getElementById("actModal").classList.add("hidden"); document.body.style.overflow=""; }
+function openLb(k){ lbI=k; showLb(); document.getElementById("lb").classList.remove("hidden"); }
+function showLb(){ document.getElementById("lbImg").src=lbList[lbI]; document.getElementById("lbC").textContent=`${lbI+1} / ${lbList.length}`; }
+function stepLb(d){ lbI=(lbI+d+lbList.length)%lbList.length; showLb(); }
+document.getElementById("amClose").onclick=closeAct;
+document.getElementById("actModal").onclick=e=>{ if(e.target.id==="actModal") closeAct(); };
+document.getElementById("lbX").onclick=()=>document.getElementById("lb").classList.add("hidden");
+document.getElementById("lbN").onclick=()=>stepLb(1);
+document.getElementById("lbP").onclick=()=>stepLb(-1);
+document.getElementById("lb").onclick=e=>{ if(e.target.id==="lb") document.getElementById("lb").classList.add("hidden"); };
+addEventListener("keydown",e=>{ const lbOpen=!document.getElementById("lb").classList.contains("hidden");
+  if(e.key==="Escape"){ if(lbOpen) document.getElementById("lb").classList.add("hidden"); else closeAct(); }
+  if(lbOpen&&e.key==="ArrowLeft") stepLb(document.dir==="rtl"?1:-1);
+  if(lbOpen&&e.key==="ArrowRight") stepLb(document.dir==="rtl"?-1:1); });
+let tx=0; document.getElementById("lb").addEventListener("touchstart",e=>tx=e.touches[0].clientX,{passive:true});
+document.getElementById("lb").addEventListener("touchend",e=>{ const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>50) stepLb(dx>0?1:-1); });
+
 function renderAll(){ chartColors(); applyStatic(); renderQuick(); renderKPIs(); renderBudget(); renderExecution(); renderCitizen(); renderLists(); }
 
 document.getElementById("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";try{localStorage.setItem("fc_lang",lang)}catch(e){}renderAll()};
@@ -688,15 +740,16 @@ renderAll();
 import cfg from "./firebase-config.js";
 if (cfg.apiKey && !cfg.apiKey.startsWith("PUT")) {
   const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-  const { getFirestore, collection, getDocs, getDoc, doc, addDoc, serverTimestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const { getFirestore, collection, getDocs, getDoc, doc, addDoc, serverTimestamp, query, where } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
   const db = getFirestore(initializeApp(cfg));
+  window.fcPhotos = async aid => (await getDocs(query(collection(db,"activityPhotos"), where("aid","==",aid)))).docs.map(d=>d.data()).sort((a,b)=>(a.order??0)-(b.order??0)).map(x=>x.img);
   window.fcSubmit = (col, data) => addDoc(collection(db, col), { ...data, at: serverTimestamp(), ...(col==="messages"?{read:false}:{}) });
   const MAP = { activities:"ACTIVITIES", statements:"STATEMENTS", members:"MEMBERS", laws:"LAWS", docs:"DOCS", faq:"FAQ", finalAccounts:"FINAL_ACCOUNTS", timeline:"TIMELINE", ticker:"TICKER", budgets:"BUDGETS" };
   const SORT = { activities:(a,b)=>b.d.localeCompare(a.d), statements:(a,b)=>b.d.localeCompare(a.d), timeline:(a,b)=>a.d.localeCompare(b.d), budgets:(a,b)=>a.year.localeCompare(b.year) };
   try {
     await Promise.all(Object.entries(MAP).map(async ([c, g]) => {
       const s = await getDocs(collection(db, c));
-      if (!s.empty) window[g] = s.docs.map(d => d.data()).sort(SORT[c] || ((a,b)=>(a.order??0)-(b.order??0)));
+      if (!s.empty) window[g] = s.docs.map(d => ({ id:d.id, ...d.data() })).sort(SORT[c] || ((a,b)=>(a.order??0)-(b.order??0)));
     }));
     const st = await getDoc(doc(db, "settings", "main"));
     if (st.exists()) {
