@@ -137,7 +137,10 @@ var MEMBERS = [
   {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:16},
   {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:17},
   {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:18},
-  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:19}
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:19},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:20},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:21},
+  {n:{ar:"الاسم",en:"Name"}, rank:"member", img:"", order:22}
 ];
 var DOCS = [
   {c:"budget",t:{ar:"قانون الموازنة رقم 13 لسنة 2023 — النص الكامل",en:"Budget Law No. 13/2023 — full text"},u:"#"},

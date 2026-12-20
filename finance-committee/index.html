@@ -187,7 +187,7 @@ tr.total td{background:#ece5c8 !important;font-weight:800;color:#1b2830}
 .member.lead.chair{padding:32px 18px;box-shadow:var(--shadow)}
 .member.lead.chair .av{width:150px;height:150px}
 .member.lead .n{font-size:18px}
-.mem-count{display:inline-block;background:var(--navy2);color:#fff;border-radius:999px;padding:4px 16px;font-weight:700;font-size:14px;margin-bottom:16px}
+.mem-count{display:table;margin-inline:auto;font-size:16px !important;padding:6px 22px !important;background:var(--navy2);color:#fff;border-radius:999px;padding:4px 16px;font-weight:700;font-size:14px;margin-bottom:16px}
 @media (max-width:820px){.leads{grid-template-columns:1fr}.leads .chair{order:-1}}
 
 .doc{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
@@ -412,8 +412,8 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 <section id="members" class="alt">
   <div class="container">
     <div class="sec-head"><div class="eyebrow" data-t="memE"></div><h2 class="h-title" data-t="memT"></h2></div>
-    <div class="leads" id="memLeads"></div>
     <div class="mem-count" id="memCount"></div>
+    <div class="leads" id="memLeads"></div>
     <div class="grid-4" id="memList"></div>
   </div>
 </section>
@@ -640,7 +640,7 @@ function renderLists(){
   const leads=leadOrder.map(k=>MEMBERS.find(m=>m.rank===k)).filter(Boolean);
   const rest=MEMBERS.filter(m=>!leadOrder.includes(m.rank)).sort((a,b)=>(a.order??0)-(b.order??0));
   document.getElementById("memLeads").innerHTML = leads.map(m=>card(m,"lead "+m.rank)).join("");
-  document.getElementById("memCount").textContent = (lang==="ar"?"عدد أعضاء اللجنة: ":"Total members: ")+MEMBERS.length;
+  document.getElementById("memCount").textContent = lang==="ar"?`أعضاء اللجنة المالية: ${MEMBERS.length} عضو`:`Finance Committee members: ${MEMBERS.length}`;
   document.getElementById("memList").innerHTML = rest.map(m=>card(m)).join("");
   document.getElementById("faqList").innerHTML = FAQ.map(f=>`<details><summary>${L(f.q)}</summary><p>${L(f.a)}</p></details>`).join("");
   const sel=document.getElementById("lawCat");
