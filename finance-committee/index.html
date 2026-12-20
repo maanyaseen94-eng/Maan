@@ -93,7 +93,9 @@ nav.main a:hover,nav.main a.active{border-bottom-color:var(--gold);color:var(--g
 .btn-green{background:var(--green);color:#fff}
 
 /* المؤشرات */
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:-62px;position:relative}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px;position:relative}
+.page-view{animation:fadeIn .35s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .kpi{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);border-top:4px solid var(--gold)}
 .kpi .lbl{color:var(--muted);font-size:14px}
 .kpi .val{font-size:28px;font-weight:800;color:var(--navy2)}
@@ -326,7 +328,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
   </div>
 </div>
 
-<div class="container"><div class="kpis" id="kpis"></div></div>
+<div class="container" id="kpisWrap"><div class="kpis" id="kpis"></div></div>
 
 <!-- عن اللجنة -->
 <section id="about">
@@ -720,7 +722,7 @@ addEventListener("keydown",e=>{ const lbOpen=!document.getElementById("lb").clas
 let tx=0; document.getElementById("lb").addEventListener("touchstart",e=>tx=e.touches[0].clientX,{passive:true});
 document.getElementById("lb").addEventListener("touchend",e=>{ const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>50) stepLb(dx>0?1:-1); });
 
-function renderAll(){ chartColors(); applyStatic(); renderQuick(); renderKPIs(); renderBudget(); renderExecution(); renderCitizen(); renderLists(); }
+function renderAll(){ chartColors(); applyStatic(); renderQuick(); renderKPIs(); renderBudget(); renderExecution(); renderCitizen(); renderLists(); if(typeof route==="function") route(); }
 
 document.getElementById("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";try{localStorage.setItem("fc_lang",lang)}catch(e){}renderAll()};
 document.getElementById("themeBtn").onclick=()=>{theme=theme==="dark"?"light":"dark";try{localStorage.setItem("fc_theme",theme)}catch(e){}renderAll()};
@@ -730,13 +732,37 @@ document.getElementById("nlForm").onsubmit=async e=>{e.preventDefault();const em
 document.getElementById("siteSearch").onsubmit=e=>{e.preventDefault();const q=document.getElementById("siteQ").value.trim();if(!q)return;
   document.getElementById("lawSearch").value=q;renderLaws();location.hash="#laws";};
 
-addEventListener("scroll",()=>{
-  document.getElementById("toTop").style.display=scrollY>500?"block":"none";
-  let cur="home";document.querySelectorAll("section[id],.hero").forEach(s=>{if(scrollY>=s.offsetTop-130)cur=s.id});
-  document.querySelectorAll("#menu a").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+cur));
-});
+addEventListener("scroll",()=>{ document.getElementById("toTop").style.display=scrollY>500?"block":"none"; });
 
+
+/* ======== تنقّل الصفحات: كل تبويبة صفحة مستقلة ======== */
+const PAGE_MAP = {
+  home:["activities","statements"],
+  about:["about"],
+  budget:["kpisWrap","budget"],
+  execution:["execution"],
+  citizen:["citizen","cycle"],
+  laws:["laws"],
+  activities:["activities"],
+  statements:["statements"],
+  members:["members"],
+  docs:["docs","final"],
+  faq:["faq"],
+  contact:["contact"]
+};
+const ALL_BLOCKS=[...new Set(Object.values(PAGE_MAP).flat()),"home"];
+function route(){
+  let p=location.hash.slice(1)||"home"; if(!PAGE_MAP[p]) p="home";
+  ALL_BLOCKS.forEach(id=>{ const el=document.getElementById(id); if(el){ el.style.display="none"; el.classList.remove("page-view"); } });
+  PAGE_MAP[p].forEach((id,i)=>{ const el=document.getElementById(id); if(!el) return; el.style.display=""; el.classList.add("page-view");
+    if(el.tagName==="SECTION") el.classList.toggle("alt", i%2===1); });
+  document.querySelectorAll("#menu a").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+p));
+  scrollTo({top:0});
+  setTimeout(()=>Object.values(charts).forEach(c=>c&&c.resize()),50);
+}
+addEventListener("hashchange",route);
 renderAll();
+route();
 </script>
 
 <script type="module">
