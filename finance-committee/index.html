@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اللجنة المالية النيابية | مجلس النواب العراقي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#0a2536; --navy2:#11384f; --green:#0d6a4d; --gold:#c49a3c; --gold2:#e6cc86;
+  --bg:#f4f2ec; --card:#ffffff; --text:#1b2830; --muted:#66737c; --line:#e2dccd; --soft:#faf8f2;
+  --red:#a3372c; --shadow:0 8px 28px rgba(10,37,54,.08);
+}
+[data-theme="dark"]{
+  --bg:#0c1820; --card:#13232e; --text:#e4eaee; --muted:#93a3ad; --line:#21384a; --soft:#172b38;
+  --navy:#081d2a; --shadow:0 8px 28px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Tajawal",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.8;transition:background .3s,color .3s}
+html[lang="en"] body{font-family:"Inter","Tajawal",Arial,sans-serif;line-height:1.65}
+a{color:inherit;text-decoration:none}
+.container{width:min(1220px,92%);margin-inline:auto}
+.h-title{color:var(--navy2)} [data-theme="dark"] .h-title{color:var(--gold2)}
+
+/* شريط علوي */
+.topbar{background:var(--navy);color:#c4d0d7;font-size:13px}
+.topbar .container{display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:10px;flex-wrap:wrap}
+.top-actions{display:flex;gap:8px;align-items:center}
+.pill-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:3px 12px;font-family:inherit;font-size:13px;cursor:pointer}
+.pill-btn:hover{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+
+/* الترويسة */
+header.brand{background:linear-gradient(120deg,#0a2536 0%,#11384f 55%,#0d6a4d 120%);color:#fff;position:relative;overflow:hidden}
+header.brand::after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold))}
+header.brand::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 50%,rgba(230,204,134,.12),transparent 40%);pointer-events:none}
+header.brand .container{display:flex;align-items:center;gap:20px;padding:22px 0}
+.emblem{width:84px;height:84px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;background:rgba(255,255,255,.06);flex-shrink:0;overflow:hidden}
+.emblem img{width:100%;height:100%;object-fit:contain}
+.emblem span{font-size:11px;color:var(--gold2);text-align:center;line-height:1.3}
+.brand-text .l1{font-size:14px;color:var(--gold2);letter-spacing:.5px}
+.brand-text .l2{font-size:17px;font-weight:500;opacity:.92}
+.brand-text .l3{font-size:30px;font-weight:800;line-height:1.3}
+.brand-search{margin-inline-start:auto;display:flex;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:10px;overflow:hidden}
+.brand-search input{background:none;border:0;color:#fff;padding:9px 14px;font-family:inherit;width:220px;outline:none}
+.brand-search input::placeholder{color:#b8c7cf}
+.brand-search button{background:var(--gold);border:0;color:var(--navy);padding:0 14px;cursor:pointer;font-weight:800}
+
+/* شريط الأخبار */
+.ticker{background:var(--gold);color:var(--navy);font-weight:700;font-size:14px;overflow:hidden;white-space:nowrap}
+.ticker .container{display:flex;align-items:center;gap:12px}
+.ticker .tag{background:var(--navy);color:var(--gold2);padding:7px 14px;flex-shrink:0}
+.ticker .track{overflow:hidden;flex:1}
+.ticker .move{display:inline-block;padding-inline-start:100%;animation:tick 45s linear infinite}
+html[dir="ltr"] .ticker .move{animation-name:tickL}
+.ticker .move span{margin-inline-end:50px}
+.ticker:hover .move{animation-play-state:paused}
+@keyframes tick{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes tickL{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+
+/* القائمة */
+nav.main{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+nav.main .container{display:flex;align-items:center;justify-content:space-between}
+nav.main ul{list-style:none;display:flex;gap:0;flex-wrap:wrap}
+nav.main a{display:block;padding:14px 11px;font-weight:700;font-size:14.5px;color:var(--text);border-bottom:3px solid transparent}
+nav.main a:hover,nav.main a.active{border-bottom-color:var(--gold);color:var(--green)}
+[data-theme="dark"] nav.main a:hover,[data-theme="dark"] nav.main a.active{color:var(--gold2)}
+.menu-btn{display:none;background:none;border:0;font-size:26px;color:var(--text);padding:10px;cursor:pointer}
+
+/* البطل */
+.hero{background:linear-gradient(rgba(10,37,54,.9),rgba(10,37,54,.94)),repeating-linear-gradient(45deg,#11384f 0 2px,transparent 2px 22px);color:#fff;padding:60px 0 100px}
+.hero .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:30px;align-items:center}
+.hero h1{font-size:38px;font-weight:800;line-height:1.35;margin-bottom:12px}
+.hero h1 em{font-style:normal;color:var(--gold2)}
+.hero p{opacity:.9;font-size:17px}
+.hero .cta{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
+.hero-panel{background:rgba(255,255,255,.06);border:1px solid rgba(230,204,134,.3);border-radius:16px;padding:20px}
+.hero-panel h4{color:var(--gold2);font-size:15px;margin-bottom:10px}
+.hero-panel .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.15);font-size:15px}
+.hero-panel .row:last-child{border:0}
+.hero-panel b{color:#fff}
+.btn{display:inline-block;padding:10px 22px;border-radius:9px;font-weight:700;border:0;cursor:pointer;font-family:inherit;font-size:15px;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn-gold{background:var(--gold);color:var(--navy)}
+.btn-outline{border:1.5px solid var(--gold2);color:var(--gold2);background:transparent}
+.btn-green{background:var(--green);color:#fff}
+
+/* المؤشرات */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:-62px;position:relative}
+.kpi{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);border-top:4px solid var(--gold)}
+.kpi .lbl{color:var(--muted);font-size:14px}
+.kpi .val{font-size:28px;font-weight:800;color:var(--navy2)}
+[data-theme="dark"] .kpi .val{color:#fff}
+.kpi .unit{font-size:13px;color:var(--muted)}
+.kpi.red{border-top-color:var(--red)} .kpi.red .val{color:var(--red)}
+.kpi.green{border-top-color:var(--green)}
+
+/* الأقسام */
+section{padding:60px 0}
+.sec-head{margin-bottom:24px}
+.sec-head .eyebrow{color:var(--gold);font-weight:800;font-size:13px;letter-spacing:1px}
+.sec-head h2{font-size:28px;font-weight:800;display:flex;align-items:center;gap:12px}
+.sec-head h2::before{content:"";width:8px;height:30px;background:var(--gold);border-radius:4px}
+.sec-head p{color:var(--muted);margin-top:4px}
+.alt{background:var(--card)}
+.alt .card,.alt .law,.alt .news,.alt .statement,.alt .member,.alt .doc,.alt details{background:var(--soft)}
+
+.notice{background:#fff7e3;border:1px solid var(--gold2);color:#7a5c12;padding:10px 14px;border-radius:10px;font-size:14px;margin-bottom:20px}
+[data-theme="dark"] .notice{background:#2a2414;color:var(--gold2);border-color:#5a4a20}
+.src{font-size:12.5px;color:var(--muted);margin-top:10px}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{font-size:18px;margin-bottom:10px}
+.chart-box{position:relative;height:320px}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{padding:8px 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-family:inherit;font-weight:700;color:var(--text);font-size:14px}
+.tab.active{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.status{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:#e5f1ec;color:var(--green)}
+.status.warn{background:#fbeee0;color:#9a5a12}
+.status.est{background:#e6eef6;color:#2b5d86}
+
+/* جداول */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:15px;min-width:420px}
+th{background:var(--navy2);color:#fff;padding:11px 12px;text-align:start;font-weight:700}
+td{padding:10px 12px;border-bottom:1px solid var(--line)}
+tr:nth-child(even) td{background:var(--soft)}
+td.num{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
+tr.total td{background:#efe5cc !important;font-weight:800;color:#1b2830}
+
+/* مراحل الموازنة */
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative;counter-increment:s}
+.step::before{content:counter(s);position:absolute;top:-14px;inset-inline-start:14px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:800}
+.step .i{font-size:26px}
+.step b{display:block;margin:4px 0}
+.step p{font-size:13.5px;color:var(--muted)}
+
+/* الخط الزمني */
+.timeline{position:relative;padding-inline-start:28px}
+.timeline::before{content:"";position:absolute;inset-inline-start:8px;top:4px;bottom:4px;width:3px;background:var(--line)}
+.tl{position:relative;margin-bottom:18px}
+.tl::before{content:"";position:absolute;inset-inline-start:-26px;top:8px;width:15px;height:15px;border-radius:50%;background:var(--gold);border:3px solid var(--card);box-shadow:0 0 0 2px var(--gold)}
+.tl .d{font-weight:800;color:var(--gold);font-size:14px}
+.tl .t{font-weight:700}
+.tl .p{color:var(--muted);font-size:14px}
+
+/* القوانين */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar input,.toolbar select{padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;background:var(--card);color:var(--text);flex:1;min-width:180px}
+.law{display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--green);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+.law.draft{border-inline-start-color:var(--gold)}
+.law .t{font-weight:700}
+.law .m{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:#e5f1ec;color:var(--green);font-weight:700;margin-inline-start:6px}
+.badge.gold{background:#f6ecd4;color:#86651a}
+
+/* أخبار وتصريحات */
+.news{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s}
+.news:hover{transform:translateY(-4px)}
+.news .img{height:150px;background:linear-gradient(135deg,var(--navy2),var(--green));display:grid;place-items:center;color:var(--gold2);font-size:42px}
+.news .img img{width:100%;height:100%;object-fit:cover}
+.news .body{padding:16px;flex:1}
+.date{font-size:13px;color:var(--gold);font-weight:800}
+.news h3{font-size:17px;margin:4px 0 6px;line-height:1.5}
+.news p{font-size:14px;color:var(--muted)}
+.statement{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative}
+.statement::before{content:"”";position:absolute;top:-8px;inset-inline-end:16px;font-size:72px;color:var(--gold2);line-height:1}
+.statement .who{font-weight:800;color:var(--green);font-size:14px;margin-top:8px}
+
+.member{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.member .av{width:90px;height:90px;border-radius:50%;margin:0 auto 10px;background:var(--soft);border:3px solid var(--gold);display:grid;place-items:center;font-size:32px;overflow:hidden}
+.member .av img{width:100%;height:100%;object-fit:cover}
+.member .n{font-weight:800}
+.member .r{font-size:14px;color:var(--gold);font-weight:700}
+
+.doc{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.doc .ic{width:46px;height:54px;border-radius:6px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex-shrink:0}
+.doc .t{font-weight:700;font-size:15px}
+.doc .m{font-size:13px;color:var(--muted)}
+
+/* موازنة المواطن */
+.citizen{background:linear-gradient(135deg,var(--green),#08452f);color:#fff;border-radius:20px;padding:32px}
+.citizen h3{font-size:26px;margin-bottom:6px}
+.dinar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.dinar div{background:rgba(255,255,255,.1);border-radius:12px;padding:14px;text-align:center}
+.dinar b{display:block;font-size:28px;color:var(--gold2)}
+.assume{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
+.assume div{border:1px solid rgba(230,204,134,.4);border-radius:12px;padding:12px}
+.assume small{display:block;opacity:.8}
+.assume b{font-size:20px;color:var(--gold2)}
+
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{font-weight:700;cursor:pointer}
+details p{margin-top:8px;color:var(--muted)}
+
+/* النشرة البريدية */
+.newsletter{background:var(--navy2);color:#fff;border-radius:18px;padding:28px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.newsletter form{display:flex;gap:8px;flex:1;max-width:460px}
+.newsletter input{flex:1;padding:11px 14px;border-radius:10px;border:0;font-family:inherit}
+
+form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form input,form select,form textarea{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;margin-bottom:12px;background:var(--card);color:var(--text)}
+form textarea{min-height:130px;resize:vertical}
+.contact-info li{list-style:none;padding:10px 0;border-bottom:1px dashed var(--line)}
+.contact-info b{display:inline-block;min-width:120px}
+.ok{display:none;background:#e5f1ec;color:var(--green);padding:12px;border-radius:10px;font-weight:700;margin-top:6px}
+.map{margin-top:14px;height:200px;border-radius:12px;background:var(--soft);border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted)}
+
+footer{background:var(--navy);color:#b3c1c9;padding:38px 0 18px;font-size:14px}
+footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px}
+footer h4{color:var(--gold2);margin-bottom:8px}
+footer a:hover{color:#fff}
+footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-top:14px;text-align:center}
+
+.to-top{position:fixed;bottom:18px;inset-inline-start:18px;width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--navy);border:0;font-size:20px;cursor:pointer;display:none;box-shadow:0 4px 12px rgba(0,0,0,.2);z-index:60}
+
+@media (max-width:1000px){
+  .steps{grid-template-columns:repeat(3,1fr)} .kpis,.grid-4{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:820px){
+  .grid-2,.grid-3,.hero .grid,footer .cols{grid-template-columns:1fr}
+  .steps{grid-template-columns:repeat(2,1fr);row-gap:22px}
+  .menu-btn{display:block}
+  nav.main ul{display:none;flex-direction:column;width:100%;padding-bottom:8px}
+  nav.main ul.open{display:flex}
+  nav.main .container{flex-wrap:wrap}
+  .brand-text .l3{font-size:21px} .brand-search{display:none}
+  .emblem{width:64px;height:64px}
+  .hero h1{font-size:27px}
+  form .row{grid-template-columns:1fr}
+  .law{flex-direction:column;align-items:flex-start}
+  .kpi .val{font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="container">
+    <span id="today"></span>
+    <div class="top-actions">
+      <button class="pill-btn" id="themeBtn">🌙</button>
+      <button class="pill-btn" id="langBtn">English</button>
+    </div>
+  </div>
+</div>
+
+<header class="brand">
+  <div class="container">
+    <div class="emblem" id="emblem"></div>
+    <div class="brand-text">
+      <div class="l1" data-t="rep"></div>
+      <div class="l2" data-t="cor"></div>
+      <div class="l3" data-t="com"></div>
+    </div>
+    <form class="brand-search" id="siteSearch">
+      <input id="siteQ" data-tp="searchPh">
+      <button>⌕</button>
+    </form>
+  </div>
+</header>
+
+<div class="ticker"><div class="container"><span class="tag" data-t="urgent"></span><div class="track"><div class="move" id="tickerMove"></div></div></div></div>
+
+<nav class="main">
+  <div class="container">
+    <button class="menu-btn" onclick="document.getElementById('menu').classList.toggle('open')">☰</button>
+    <ul id="menu"></ul>
+  </div>
+</nav>
+
+<div class="hero" id="home">
+  <div class="container grid">
+    <div>
+      <h1 data-th="heroT"></h1>
+      <p data-t="heroP"></p>
+      <div class="cta">
+        <a href="#budget" class="btn btn-gold" data-t="heroB1"></a>
+        <a href="#contact" class="btn btn-outline" data-t="heroB2"></a>
+      </div>
+    </div>
+    <div class="hero-panel">
+      <h4 data-t="quick"></h4>
+      <div id="quickRows"></div>
+    </div>
+  </div>
+</div>
+
+<div class="container"><div class="kpis" id="kpis"></div></div>
+
+<!-- عن اللجنة -->
+<section id="about">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="aboutE"></div><h2 class="h-title" data-t="aboutT"></h2></div>
+    <div class="grid-3">
+      <div class="card"><h3 class="h-title" data-t="defT"></h3><p data-t="defP"></p></div>
+      <div class="card"><h3 class="h-title" data-t="tasksT"></h3><ul style="padding-inline-start:20px" id="tasks"></ul></div>
+      <div class="card"><h3 class="h-title" data-t="visionT"></h3><p data-t="visionP"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- الموازنات -->
+<section id="budget" class="alt">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="budE"></div><h2 class="h-title" data-t="budT"></h2><p data-t="budP"></p></div>
+    <div class="tabs" id="yearTabs"></div>
+    <div class="notice" id="yearNote"></div>
+    <div class="grid-2">
+      <div class="card"><h3 class="h-title" data-t="trendT"></h3><div class="chart-box"><canvas id="chartTrend"></canvas></div></div>
+      <div class="card"><h3 class="h-title" data-t="expT"></h3><div class="chart-box"><canvas id="chartExp"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3 class="h-title"><span data-t="mainTbl"></span> — <span id="yearLabel"></span></h3>
+      <div class="grid-2">
+        <div class="table-wrap"><table id="tblRev"></table></div>
+        <div class="table-wrap"><table id="tblExp"></table></div>
+      </div>
+      <div class="src" id="yearSrc"></div>
+    </div>
+  </div>
+</section>
+
+<!-- التنفيذ الفعلي -->
+<section id="execution">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="exeE"></div><h2 class="h-title" data-t="exeT"></h2><p data-t="exeP"></p></div>
+    <div class="grid-2">
+      <div class="card"><h3 class="h-title" data-t="exe1"></h3><div class="chart-box"><canvas id="chartExe"></canvas></div><div class="src" data-t="exeSrc1"></div></div>
+      <div class="card"><h3 class="h-title" data-t="exe2"></h3><div class="chart-box"><canvas id="chartMix"></canvas></div><div class="src" data-t="exeSrc2"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- موازنة المواطن -->
+<section id="citizen" class="alt">
+  <div class="container">
+    <div class="citizen">
+      <h3 data-t="citT"></h3>
+      <p data-t="citP"></p>
+      <div class="dinar" id="dinar"></div>
+      <h4 style="margin-top:24px;color:var(--gold2)" data-t="assumeT"></h4>
+      <div class="assume" id="assume"></div>
+    </div>
+  </div>
+</section>
+
+<!-- دورة الموازنة -->
+<section id="cycle">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="cycE"></div><h2 class="h-title" data-t="cycT"></h2></div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<!-- الخط الزمني -->
+<section id="timeline" class="alt">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="tlE"></div><h2 class="h-title" data-t="tlT"></h2></div>
+    <div class="timeline" id="tlList"></div>
+  </div>
+</section>
+
+<!-- الحسابات الختامية -->
+<section id="final">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="finE"></div><h2 class="h-title" data-t="finT"></h2><p data-t="finP"></p></div>
+    <div class="table-wrap"><table id="tblFinal"></table></div>
+  </div>
+</section>
+
+<!-- القوانين -->
+<section id="laws" class="alt">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="lawE"></div><h2 class="h-title" data-t="lawT"></h2></div>
+    <div class="toolbar">
+      <input id="lawSearch">
+      <select id="lawCat"></select>
+    </div>
+    <div id="lawList"></div>
+  </div>
+</section>
+
+<!-- النشاطات -->
+<section id="activities">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="actE"></div><h2 class="h-title" data-t="actT"></h2></div>
+    <div class="grid-3" id="actList"></div>
+  </div>
+</section>
+
+<!-- التصريحات -->
+<section id="statements" class="alt">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="stE"></div><h2 class="h-title" data-t="stT"></h2></div>
+    <div class="grid-3" id="stList"></div>
+  </div>
+</section>
+
+<!-- الأعضاء -->
+<section id="members">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="memE"></div><h2 class="h-title" data-t="memT"></h2></div>
+    <div class="grid-4" id="memList"></div>
+  </div>
+</section>
+
+<!-- الوثائق -->
+<section id="docs" class="alt">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="docE"></div><h2 class="h-title" data-t="docT"></h2></div>
+    <div class="tabs" id="docTabs"></div>
+    <div class="grid-2" id="docList"></div>
+  </div>
+</section>
+
+<!-- الأسئلة -->
+<section id="faq">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="faqE"></div><h2 class="h-title" data-t="faqT"></h2></div>
+    <div id="faqList"></div>
+    <div class="newsletter" style="margin-top:30px">
+      <div><h3 data-t="nlT"></h3><p style="opacity:.85" data-t="nlP"></p></div>
+      <form id="nlForm"><input type="email" required data-tp="emailPh"><button class="btn btn-gold" data-t="nlB"></button></form>
+    </div>
+  </div>
+</section>
+
+<!-- التواصل -->
+<section id="contact" class="alt">
+  <div class="container">
+    <div class="sec-head"><div class="eyebrow" data-t="conE"></div><h2 class="h-title" data-t="conT"></h2></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="h-title" data-t="formT"></h3>
+        <form id="contactForm">
+          <div class="row"><input required name="name" data-tp="fName"><input required name="phone" type="tel" data-tp="fPhone"></div>
+          <div class="row"><input type="email" name="email" data-tp="fEmail"><select required name="type" id="fType"></select></div>
+          <input name="province" data-tp="fProv">
+          <textarea required name="message" data-tp="fMsg"></textarea>
+          <button class="btn btn-green" type="submit" data-t="send"></button>
+          <div class="ok" id="okMsg" data-t="okMsg"></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3 class="h-title" data-t="infoT"></h3>
+        <ul class="contact-info" id="contactInfo"></ul>
+        <div class="map" data-t="mapPh"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="cols">
+      <div><h4 data-t="com"></h4><p data-t="footP"></p></div>
+      <div><h4 data-t="fLinks"></h4><div id="fLinks"></div></div>
+      <div><h4 data-t="fRel"></h4><div id="fRel"></div></div>
+      <div><h4 data-t="fSoc"></h4><div id="fSoc"></div></div>
+    </div>
+    <div class="copy">© <span id="yr"></span> — <span data-t="com"></span> · <span data-t="cor"></span></div>
+  </div>
+</footer>
+<button class="to-top" id="toTop" onclick="scrollTo({top:0})">↑</button>
+
+<script src="defaults.js"></script>
+<script>
+/* ================= ٢) النصوص الثابتة بالواجهة ================= */
+const T = {
+ ar:{rep:"جمهورية العراق",cor:"مجلس النواب العراقي",com:"اللجنة المالية النيابية",searchPh:"ابحث في الموقع...",urgent:"عاجل",
+  nav:{home:"الرئيسية",about:"عن اللجنة",budget:"الموازنات",execution:"التنفيذ الفعلي",citizen:"موازنة المواطن",timeline:"الخط الزمني",laws:"القوانين",activities:"النشاطات",statements:"التصريحات",members:"الأعضاء",docs:"الوثائق",contact:"تواصل معنا"},
+  heroT:"الشفافية المالية <em>حقٌّ للمواطن</em>",heroP:"المنصة الرسمية للجنة المالية النيابية لعرض الموازنات الاتحادية والبيانات المالية للدولة، والقوانين المالية، ونشاطات اللجنة وتصريحاتها.",heroB1:"استعرض الموازنة",heroB2:"قدّم طلباً أو مقترحاً",quick:"مؤشرات سريعة",
+  qRate:"سعر الصرف الرسمي",qOil:"سعر النفط المعتمد بالموازنة",qExp:"إجمالي نفقات 2024",qNext:"الموازنة القادمة",
+  kRev:"الإيرادات",kExp:"النفقات",kDef:"العجز",kOil:"نسبة النفط من الإيرادات",tril:"تريليون دينار",ofRev:"من الإيرادات",na:"غير متوفر",
+  aboutE:"تعريف",aboutT:"عن اللجنة",defT:"من نحن",defP:"اللجنة المالية النيابية إحدى اللجان الدائمة في مجلس النواب العراقي، تختص بدراسة مشروع قانون الموازنة العامة الاتحادية والحسابات الختامية، ومتابعة السياسة المالية والنقدية، ومراجعة التشريعات المالية والضريبية والمصرفية.",tasksT:"أبرز المهام",visionT:"رؤيتنا",visionP:"مالٌ عام مصان، وإنفاق رشيد، ومعلومات مالية متاحة لكل مواطن بشفافية ووضوح.",
+  budE:"البيانات الرسمية",budT:"الموازنات العامة الاتحادية",budP:"الإيرادات والنفقات والعجز حسب السنة المالية (تريليون دينار عراقي)",trendT:"الإيرادات والنفقات والعجز عبر السنوات",expT:"توزيع النفقات للسنة المختارة",mainTbl:"الجدول الرئيسي للموازنة",
+  rev:"الإيرادات",exp:"النفقات",def:"العجز",amount:"المبلغ (تريليون د.ع)",total:"المجموع",noData:"لا توجد جداول معتمدة لهذه السنة",
+  stLaw:"مُقرّة",stNoTables:"بلا جداول",stNone:"لم تُقر",stEst:"تقديرات",
+  exeE:"ما صُرف فعلاً",exeT:"التنفيذ الفعلي للموازنة — 2025",exeP:"الأرقام الفعلية المعلنة من وزارة المالية، وليست المخططة",exe1:"النفقات مقابل الإيرادات لغاية أيلول 2025",exe2:"تركيب الإيرادات (كانون الثاني – أيار 2025)",exeSrc1:"المصدر: بيانات وزارة المالية — النفقات 108.9 والإيرادات 91.2 تريليون دينار.",exeSrc2:"المصدر: تقرير وزارة المالية لشهر أيار 2025.",actualExp:"النفقات الفعلية",actualRev:"الإيرادات الفعلية",gap:"الفجوة",oil:"نفطية",nonoil:"غير نفطية",
+  citT:"موازنة المواطن",citP:"شرح مبسّط: كل 100 دينار من نفقات الدولة (موازنة 2023) تتوزع تقريباً كالآتي:",assumeT:"افتراضات الموازنة الثلاثية",
+  cycE:"كيف تُصنع الموازنة",cycT:"دورة الموازنة العامة",tlE:"محطات",tlT:"الخط الزمني للموازنات",
+  finE:"الرقابة",finT:"الحسابات الختامية",finP:"حالة الحسابات الختامية للسنوات المالية — تُحدَّث من اللجنة",year:"السنة",status:"الحالة",
+  lawE:"التشريعات",lawT:"القوانين والتشريعات المالية",lawPh:"ابحث باسم القانون أو رقمه أو سنته...",allCats:"كل التصنيفات",no:"رقم",ofYear:"لسنة",view:"عرض النص",inForce:"نافذ",draft:"مقترح",noRes:"لا توجد نتائج مطابقة.",
+  actE:"آخر الأخبار",actT:"نشاطات اللجنة",stE:"الإعلام",stT:"التصريحات والبيانات",memE:"الهيكل",memT:"أعضاء اللجنة",docE:"المكتبة",docT:"التقارير والوثائق",faqE:"مساعدة",faqT:"الأسئلة الشائعة",
+  nlT:"النشرة البريدية",nlP:"اشترك لتصلك آخر التقارير والبيانات المالية.",nlB:"اشترك",emailPh:"بريدك الإلكتروني",
+  conE:"نسمع منك",conT:"تواصل معنا",formT:"أرسل رسالة أو مقترحاً",fName:"الاسم الكامل",fPhone:"رقم الهاتف",fEmail:"البريد الإلكتروني",fProv:"المحافظة",fMsg:"نص الرسالة",send:"إرسال",okMsg:"تم استلام رسالتك، وسيتم التواصل معك قريباً.",
+  fTypes:["نوع الرسالة","استفسار","مقترح تشريعي","شكوى","طلب معلومات مالية","طلب مقابلة"],infoT:"معلومات الاتصال",mapPh:"📍 مكان خريطة الموقع",
+  footP:"نعمل على تعزيز الشفافية والرقابة على المال العام.",fLinks:"روابط سريعة",fRel:"جهات ذات علاقة",fSoc:"تابعونا",
+  rel:["مجلس النواب العراقي","وزارة المالية","وزارة التخطيط","البنك المركزي العراقي","ديوان الرقابة المالية"],soc:{facebook:"فيسبوك",x:"إكس",telegram:"تلغرام",youtube:"يوتيوب"},
+  sample:"⚠️ نص تجريبي — يُستبدل بالمحتوى الحقيقي",theme:"🌙",themeD:"☀️",langBtn:"English"},
+ en:{rep:"Republic of Iraq",cor:"Iraqi Council of Representatives",com:"Parliamentary Finance Committee",searchPh:"Search the site...",urgent:"Breaking",
+  nav:{home:"Home",about:"About",budget:"Budgets",execution:"Execution",citizen:"Citizen Budget",timeline:"Timeline",laws:"Laws",activities:"Activities",statements:"Statements",members:"Members",docs:"Documents",contact:"Contact"},
+  heroT:"Financial transparency is <em>every citizen's right</em>",heroP:"The official platform of the Parliamentary Finance Committee presenting federal budgets, state financial data, fiscal laws, and the committee's activities and statements.",heroB1:"Explore the budget",heroB2:"Submit a request",quick:"Quick indicators",
+  qRate:"Official exchange rate",qOil:"Budget oil price",qExp:"Total 2024 expenditure",qNext:"Next budget",
+  kRev:"Revenues",kExp:"Expenditure",kDef:"Deficit",kOil:"Oil share of revenue",tril:"trillion IQD",ofRev:"of revenue",na:"N/A",
+  aboutE:"Overview",aboutT:"About the Committee",defT:"Who we are",defP:"The Parliamentary Finance Committee is a standing committee of the Iraqi Council of Representatives responsible for reviewing the federal budget bill and final accounts, overseeing fiscal and monetary policy, and reviewing financial, tax and banking legislation.",tasksT:"Key mandates",visionT:"Our vision",visionP:"Protected public funds, prudent spending, and financial information accessible to every citizen.",
+  budE:"Official data",budT:"Federal General Budgets",budP:"Revenue, expenditure and deficit by fiscal year (trillion IQD)",trendT:"Revenue, expenditure and deficit over time",expT:"Expenditure breakdown for selected year",mainTbl:"Main budget table",
+  rev:"Revenues",exp:"Expenditure",def:"Deficit",amount:"Amount (trillion IQD)",total:"Total",noData:"No approved tables for this year",
+  stLaw:"Enacted",stNoTables:"No tables",stNone:"Not passed",stEst:"Estimate",
+  exeE:"Actual spending",exeT:"Actual Budget Execution — 2025",exeP:"Actual figures released by the Ministry of Finance, not planned figures",exe1:"Expenditure vs. revenue through September 2025",exe2:"Revenue mix (January – May 2025)",exeSrc1:"Source: Ministry of Finance — expenditure 108.9, revenue 91.2 trillion IQD.",exeSrc2:"Source: Ministry of Finance May 2025 report.",actualExp:"Actual expenditure",actualRev:"Actual revenue",gap:"Gap",oil:"Oil",nonoil:"Non-oil",
+  citT:"Citizen Budget",citP:"In simple terms: every 100 dinars of state spending (2023 budget) is split roughly as follows:",assumeT:"Three-year budget assumptions",
+  cycE:"How a budget is made",cycT:"The Budget Cycle",tlE:"Milestones",tlT:"Budget Timeline",
+  finE:"Oversight",finT:"Final Accounts",finP:"Status of final accounts by fiscal year — updated by the committee",year:"Year",status:"Status",
+  lawE:"Legislation",lawT:"Financial Laws & Legislation",lawPh:"Search by name, number or year...",allCats:"All categories",no:"No.",ofYear:"of",view:"View text",inForce:"In force",draft:"Draft",noRes:"No matching results.",
+  actE:"Latest",actT:"Committee Activities",stE:"Media",stT:"Statements & Press Releases",memE:"Structure",memT:"Committee Members",docE:"Library",docT:"Reports & Documents",faqE:"Help",faqT:"Frequently Asked Questions",
+  nlT:"Newsletter",nlP:"Subscribe to receive the latest reports and financial data.",nlB:"Subscribe",emailPh:"Your email",
+  conE:"We hear you",conT:"Contact Us",formT:"Send a message or proposal",fName:"Full name",fPhone:"Phone number",fEmail:"Email",fProv:"Governorate",fMsg:"Message",send:"Send",okMsg:"Your message has been received. We will contact you soon.",
+  fTypes:["Message type","Inquiry","Legislative proposal","Complaint","Financial information request","Meeting request"],infoT:"Contact information",mapPh:"📍 Map placeholder",
+  footP:"Working to strengthen transparency and oversight of public funds.",fLinks:"Quick links",fRel:"Related bodies",fSoc:"Follow us",
+  rel:["Council of Representatives","Ministry of Finance","Ministry of Planning","Central Bank of Iraq","Federal Board of Supreme Audit"],soc:{facebook:"Facebook",x:"X",telegram:"Telegram",youtube:"YouTube"},
+  sample:"⚠️ Sample text — replace with real content",theme:"🌙",themeD:"☀️",langBtn:"العربية"}
+};
+
+/* ======================= ٣) المنطق ======================= */
+let lang = "ar", theme = "light";
+try{ lang = localStorage.getItem("fc_lang")||"ar"; theme = localStorage.getItem("fc_theme")||"light"; }catch(e){}
+const L = x => (x && typeof x==="object" && "ar" in x) ? x[lang] : x;
+const t = k => T[lang][k];
+const nf = (n,d=2) => n==null ? t("na") : Number(n).toLocaleString(lang==="ar"?"ar-IQ":"en-US",{maximumFractionDigits:d});
+const sum = a => a.reduce((s,x)=>s+x.v,0);
+const dAr = s => new Date(s).toLocaleDateString(lang==="ar"?"ar-IQ":"en-GB",{year:"numeric",month:"long",day:"numeric"});
+const PAL = ["#0a2536","#0d6a4d","#c49a3c","#a3372c","#3f7fa6","#7d6b9e","#9aa5ab"];
+const wd = () => BUDGETS.filter(b=>b.expense&&b.expense.length);
+let curYear = "2024";
+const charts = {};
+
+function chartColors(){
+  const dark = theme==="dark";
+  Chart.defaults.color = dark ? "#c9d4da" : "#33424b";
+  Chart.defaults.borderColor = dark ? "#21384a" : "#e7e1d3";
+  Chart.defaults.font.family = lang==="ar" ? "Tajawal, Tahoma, sans-serif" : "Inter, sans-serif";
+}
+function mk(id,cfg){ charts[id] && charts[id].destroy(); charts[id] = new Chart(document.getElementById(id),cfg); }
+const legend = {position:"bottom",rtl:lang==="ar"};
+
+function applyStatic(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang==="ar"?"rtl":"ltr";
+  document.documentElement.dataset.theme = theme;
+  document.title = `${t("com")} | ${t("cor")}`;
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll("[data-th]").forEach(e=>e.innerHTML=t(e.dataset.th));
+  document.querySelectorAll("[data-tp]").forEach(e=>e.placeholder=t(e.dataset.tp));
+  document.getElementById("langBtn").textContent = t("langBtn");
+  document.getElementById("themeBtn").textContent = theme==="dark" ? t("themeD") : t("theme");
+  document.getElementById("today").textContent = new Date().toLocaleDateString(lang==="ar"?"ar-IQ":"en-GB",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  document.getElementById("yr").textContent = new Date().getFullYear();
+  document.getElementById("emblem").innerHTML = SITE.logo ? `<img src="${SITE.logo}" alt="">` : `<span>${lang==="ar"?"ضع<br>الشعار<br>هنا":"Logo<br>here"}</span>`;
+  document.getElementById("menu").innerHTML = Object.entries(t("nav")).map(([k,v])=>`<li><a href="#${k}">${v}</a></li>`).join("");
+  document.querySelectorAll("#menu a").forEach(a=>a.onclick=()=>document.getElementById("menu").classList.remove("open"));
+  document.getElementById("tickerMove").innerHTML = TICKER.map(x=>`<span>◆ ${L(x)}</span>`).join("");
+  document.getElementById("tasks").innerHTML = TASKS.map(x=>`<li>${L(x)}</li>`).join("");
+  document.getElementById("fType").innerHTML = t("fTypes").map((o,i)=>`<option value="${i?o:""}">${o}</option>`).join("");
+  document.getElementById("lawSearch").placeholder = t("lawPh");
+  document.getElementById("contactInfo").innerHTML = SITE.contact.map(c=>`<li><b>${L(c.k)}:</b> ${L(c.v)}</li>`).join("");
+  document.getElementById("fLinks").innerHTML = ["budget","laws","docs","contact"].map(k=>`<a href="#${k}">${t("nav")[k]}</a>`).join("<br>");
+  document.getElementById("fRel").innerHTML = t("rel").map(r=>`<a href="#">${r}</a>`).join("<br>");
+  document.getElementById("fSoc").innerHTML = Object.entries(SITE.social).map(([k,u])=>`<a href="${u}" target="_blank">${t("soc")[k]}</a>`).join("<br>");
+}
+
+function renderQuick(){
+  const b24 = BUDGETS.find(b=>b.year==="2024") || {expense:[]};
+  const rows = [[t("qRate"),lang==="ar"?"1300 د.ع / $":"1,300 IQD / $"],[t("qOil"),"$70"],[t("qExp"),`${nf(sum(b24.expense))} ${t("tril")}`],[t("qNext"),lang==="ar"?"2027 (≈217 تريليون)":"2027 (≈217 tn)"]];
+  document.getElementById("quickRows").innerHTML = rows.map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
+}
+
+function statusBadge(s){
+  const m={law:["stLaw",""],noTables:["stNoTables","warn"],none:["stNone","warn"],est:["stEst","est"]}[s];
+  return `<span class="status ${m[1]}">${t(m[0])}</span>`;
+}
+
+function renderKPIs(){
+  const b = BUDGETS.find(x=>x.year===curYear)||BUDGETS[0], r=sum(b.revenue), e=sum(b.expense);
+  const oil = b.revenue.find(x=>x.k.ar==="الإيرادات النفطية");
+  const items=[[t("kRev"),b.revenue.length?nf(r):t("na"),"",t("tril")],[t("kExp"),b.expense.length?nf(e):t("na"),"",t("tril")],[t("kDef"),nf(b.deficit),"red",t("tril")],[t("kOil"),oil?Math.round(oil.v/r*100)+"%":t("na"),"green",t("ofRev")]];
+  document.getElementById("kpis").innerHTML = items.map(([l,v,c,u])=>`<div class="kpi ${c}"><div class="lbl">${l} — ${curYear}</div><div class="val">${v}</div><div class="unit">${u}</div></div>`).join("");
+}
+
+function renderBudget(){
+  document.getElementById("yearTabs").innerHTML = BUDGETS.map(b=>`<button class="tab ${b.year===curYear?"active":""}" onclick="setYear('${b.year}')">${b.year} ${b.status!=="law"?"•":""}</button>`).join("");
+  const b = BUDGETS.find(x=>x.year===curYear);
+  document.getElementById("yearNote").innerHTML = `${statusBadge(b.status)} ${L(b.note)}`;
+  document.getElementById("yearLabel").textContent = curYear;
+  document.getElementById("yearSrc").textContent = L(b.src);
+  const tbl=(arr,h)=> arr.length ? `<tr><th>${h}</th><th>${t("amount")}</th></tr>`+arr.map(x=>`<tr><td>${L(x.k)}</td><td class="num">${nf(x.v)}</td></tr>`).join("")+`<tr class="total"><td>${t("total")}</td><td class="num">${nf(sum(arr))}</td></tr>` : `<tr><th>${h}</th></tr><tr><td>${t("noData")}</td></tr>`;
+  document.getElementById("tblRev").innerHTML = tbl(b.revenue,t("rev"));
+  document.getElementById("tblExp").innerHTML = tbl(b.expense,t("exp"));
+
+  mk("chartTrend",{type:"bar",data:{labels:wd().map(x=>x.year+(x.status==="est"?"*":"")),datasets:[
+    {label:t("rev"),data:wd().map(x=>sum(x.revenue)),backgroundColor:"#0d6a4d",borderRadius:6},
+    {label:t("exp"),data:wd().map(x=>sum(x.expense)),backgroundColor:"#11384f",borderRadius:6},
+    {label:t("def"),data:wd().map(x=>x.deficit),backgroundColor:"#a3372c",borderRadius:6}]},
+    options:{maintainAspectRatio:false,plugins:{legend}}});
+  if(b.expense.length>1){
+    mk("chartExp",{type:"doughnut",data:{labels:b.expense.map(x=>L(x.k)),datasets:[{data:b.expense.map(x=>x.v),backgroundColor:PAL,borderWidth:2,borderColor:theme==="dark"?"#13232e":"#fff"}]},options:{maintainAspectRatio:false,plugins:{legend}}});
+  } else {
+    charts.chartExp && charts.chartExp.destroy(); charts.chartExp=null;
+    const c=document.getElementById("chartExp"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);
+    x.fillStyle=theme==="dark"?"#93a3ad":"#66737c";x.font="16px Tajawal";x.textAlign="center";x.fillText(t("noData"),c.width/2,c.height/2);
+  }
+}
+function setYear(y){curYear=y;renderKPIs();renderBudget()}
+
+function renderExecution(){
+  mk("chartExe",{type:"bar",data:{labels:[t("actualExp"),t("actualRev"),t("gap")],datasets:[{data:[EXECUTION.exp,EXECUTION.rev,+(EXECUTION.exp-EXECUTION.rev).toFixed(1)],backgroundColor:["#11384f","#0d6a4d","#a3372c"],borderRadius:8}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  mk("chartMix",{type:"doughnut",data:{labels:[t("oil"),t("nonoil")],datasets:[{data:[EXECUTION.oil5,EXECUTION.nonoil5],backgroundColor:["#c49a3c","#0d6a4d"],borderWidth:2,borderColor:theme==="dark"?"#13232e":"#fff"}]},options:{maintainAspectRatio:false,plugins:{legend}}});
+}
+
+function renderCitizen(){
+  const b = wd()[0] || {expense:[]}, e=sum(b.expense)||1;
+  document.getElementById("dinar").innerHTML = b.expense.map(x=>`<div><b>${Math.round(x.v/e*100)}</b>${L(x.k)}</div>`).join("");
+  document.getElementById("assume").innerHTML = ASSUME.map(a=>`<div><small>${L(a.k)}</small><b>${L(a.v)}</b></div>`).join("");
+}
+
+function renderLists(){
+  document.getElementById("steps").innerHTML = STEPS.map(s=>`<div class="step"><div class="i">${s.i}</div><b>${L(s.t)}</b><p>${L(s.p)}</p></div>`).join("");
+  document.getElementById("tlList").innerHTML = TIMELINE.map(x=>`<div class="tl"><div class="d">${dAr(x.d)}</div><div class="t">${L(x.t)}</div><div class="p">${L(x.p)}</div></div>`).join("");
+  document.getElementById("tblFinal").innerHTML = `<tr><th>${t("year")}</th><th>${t("status")}</th></tr>`+FINAL_ACCOUNTS.map(f=>`<tr><td class="num">${f.y}</td><td>${L(f.s)}</td></tr>`).join("");
+  document.getElementById("actList").innerHTML = ACTIVITIES.map(a=>`<article class="news"><div class="img">${a.img?`<img src="${a.img}" alt="">`:a.i}</div><div class="body"><div class="date">${dAr(a.d)}</div><h3>${L(a.t)}</h3><p>${L(a.p)}</p></div></article>`).join("");
+  document.getElementById("stList").innerHTML = STATEMENTS.map(s=>`<div class="statement"><div class="date">${dAr(s.d)}</div><p>${L(s.t)}</p><div class="who">— ${L(s.w)}</div></div>`).join("");
+  document.getElementById("memList").innerHTML = MEMBERS.map(m=>`<div class="member"><div class="av">${m.img?`<img src="${m.img}" alt="">`:"👤"}</div><div class="n">${L(m.n)}</div><div class="r">${L(m.r)}</div></div>`).join("");
+  document.getElementById("faqList").innerHTML = FAQ.map(f=>`<details><summary>${L(f.q)}</summary><p>${L(f.a)}</p></details>`).join("");
+  const sel=document.getElementById("lawCat");
+  sel.innerHTML = `<option value="">${t("allCats")}</option>`+Object.entries(LAW_CATS).map(([k,v])=>`<option value="${k}">${L(v)}</option>`).join("");
+  renderLaws(); renderDocs("all");
+}
+
+function renderLaws(){
+  const q=document.getElementById("lawSearch").value.trim().toLowerCase(), c=document.getElementById("lawCat").value;
+  const list=LAWS.filter(l=>(!c||l.c===c)&&(!q||(l.t.ar+l.t.en+l.n+l.y).toLowerCase().includes(q)));
+  document.getElementById("lawList").innerHTML = list.length ? list.map(l=>`<div class="law ${l.st==="draft"?"draft":""}"><div><div class="t">${L(l.t)}</div><div class="m">${l.n!=="—"?`${t("no")} (${l.n}) ${t("ofYear")} ${l.y}`:l.y}<span class="badge">${L(LAW_CATS[l.c])}</span><span class="badge ${l.st==="draft"?"gold":""}">${t(l.st==="draft"?"draft":"inForce")}</span></div></div><a class="btn btn-outline" style="color:var(--green);border-color:var(--green)" href="${l.u||"#"}" target="_blank">${t("view")}</a></div>`).join("") : `<p style="color:var(--muted)">${t("noRes")}</p>`;
+}
+document.getElementById("lawSearch").oninput=renderLaws;
+document.getElementById("lawCat").onchange=renderLaws;
+
+function renderDocs(cat){
+  document.getElementById("docTabs").innerHTML = Object.entries(DOC_CATS).map(([k,v])=>`<button class="tab ${k===cat?"active":""}" onclick="renderDocs('${k}')">${L(v)}</button>`).join("");
+  document.getElementById("docList").innerHTML = DOCS.filter(d=>cat==="all"||d.c===cat).map(d=>`<a class="doc" href="${d.u}"><div class="ic">PDF</div><div><div class="t">${L(d.t)}</div><div class="m">${L(DOC_CATS[d.c])}</div></div></a>`).join("");
+}
+
+function renderAll(){ chartColors(); applyStatic(); renderQuick(); renderKPIs(); renderBudget(); renderExecution(); renderCitizen(); renderLists(); }
+
+document.getElementById("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";try{localStorage.setItem("fc_lang",lang)}catch(e){}renderAll()};
+document.getElementById("themeBtn").onclick=()=>{theme=theme==="dark"?"light":"dark";try{localStorage.setItem("fc_theme",theme)}catch(e){}renderAll()};
+document.getElementById("contactForm").onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector("button");btn.disabled=true;
+  const d=Object.fromEntries(new FormData(f));try{ if(window.fcSubmit) await window.fcSubmit("messages",d); document.getElementById("okMsg").style.display="block"; f.reset(); }catch(err){alert("تعذّر الإرسال، حاول مرة ثانية")} btn.disabled=false;};
+document.getElementById("nlForm").onsubmit=async e=>{e.preventDefault();const em=e.target.querySelector("input").value;try{ if(window.fcSubmit) await window.fcSubmit("subscribers",{email:em}); e.target.querySelector("button").textContent="✓"; e.target.reset(); }catch(err){alert("تعذّر الاشتراك")}};
+document.getElementById("siteSearch").onsubmit=e=>{e.preventDefault();const q=document.getElementById("siteQ").value.trim();if(!q)return;
+  document.getElementById("lawSearch").value=q;renderLaws();location.hash="#laws";};
+
+addEventListener("scroll",()=>{
+  document.getElementById("toTop").style.display=scrollY>500?"block":"none";
+  let cur="home";document.querySelectorAll("section[id],.hero").forEach(s=>{if(scrollY>=s.offsetTop-130)cur=s.id});
+  document.querySelectorAll("#menu a").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+cur));
+});
+
+renderAll();
+</script>
+
+<script type="module">
+/* تحميل المحتوى من Firebase — إذا الإعدادات مو مضبوطة، الموقع يشتغل بالبيانات الافتراضية */
+import cfg from "./firebase-config.js";
+if (cfg.apiKey && !cfg.apiKey.startsWith("PUT")) {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const { getFirestore, collection, getDocs, getDoc, doc, addDoc, serverTimestamp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const db = getFirestore(initializeApp(cfg));
+  window.fcSubmit = (col, data) => addDoc(collection(db, col), { ...data, at: serverTimestamp(), ...(col==="messages"?{read:false}:{}) });
+  const MAP = { activities:"ACTIVITIES", statements:"STATEMENTS", members:"MEMBERS", laws:"LAWS", docs:"DOCS", faq:"FAQ", finalAccounts:"FINAL_ACCOUNTS", timeline:"TIMELINE", ticker:"TICKER", budgets:"BUDGETS" };
+  const SORT = { activities:(a,b)=>b.d.localeCompare(a.d), statements:(a,b)=>b.d.localeCompare(a.d), timeline:(a,b)=>a.d.localeCompare(b.d), budgets:(a,b)=>a.year.localeCompare(b.year) };
+  try {
+    await Promise.all(Object.entries(MAP).map(async ([c, g]) => {
+      const s = await getDocs(collection(db, c));
+      if (!s.empty) window[g] = s.docs.map(d => d.data()).sort(SORT[c] || ((a,b)=>(a.order??0)-(b.order??0)));
+    }));
+    const st = await getDoc(doc(db, "settings", "main"));
+    if (st.exists()) {
+      const x = st.data();
+      SITE.logo = x.logo || "";
+      SITE.social = { facebook:x.facebook||"#", x:x.x||"#", telegram:x.telegram||"#", youtube:x.youtube||"#" };
+      SITE.contact = [
+        {k:{ar:"العنوان",en:"Address"}, v:x.address||{ar:"",en:""}},
+        {k:{ar:"الهاتف",en:"Phone"}, v:x.phone||""},
+        {k:{ar:"البريد",en:"Email"}, v:x.email||""},
+        {k:{ar:"الدوام",en:"Hours"}, v:x.hours||{ar:"",en:""}}
+      ];
+      if (x.exe_exp) Object.assign(EXECUTION, { exp:+x.exe_exp, rev:+x.exe_rev, oil5:+x.exe_oil5, nonoil5:+x.exe_nonoil5 });
+    }
+    if (!BUDGETS.some(b=>b.year===curYear)) curYear = BUDGETS[BUDGETS.length-1].year;
+    renderAll();
+  } catch (e) { console.warn("Firebase load failed", e); }
+}
+</script>
+</body>
+</html>

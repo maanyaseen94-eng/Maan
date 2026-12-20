@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ضع إيميلات المسؤولين المسموح لهم بالتعديل
+    function isAdmin() {
+      return request.auth != null &&
+             request.auth.token.email in ['YOUR_EMAIL@gmail.com'];
+    }
+
+    // رسائل "تواصل معنا": أي زائر يرسل، فقط المسؤول يقرأ
+    match /messages/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name','phone','email','type','province','message','at','read'])
+                    && request.resource.data.message is string
+                    && request.resource.data.message.size() < 5000;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // المشتركين بالنشرة
+    match /subscribers/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email','at'])
+                    && request.resource.data.email is string
+                    && request.resource.data.email.size() < 200;
+      allow read, delete: if isAdmin();
+    }
+
+    // باقي المحتوى: قراءة للجميع، تعديل للمسؤول فقط
+    match /{col}/{id} {
+      allow read: if col != 'messages' && col != 'subscribers';
+      allow write: if isAdmin();
+    }
+  }
+}
