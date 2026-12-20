@@ -9,13 +9,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root{
-  --navy:#0a2536; --navy2:#11384f; --green:#0d6a4d; --gold:#c49a3c; --gold2:#e6cc86;
-  --bg:#f4f2ec; --card:#ffffff; --text:#1b2830; --muted:#66737c; --line:#e2dccd; --soft:#faf8f2;
-  --red:#a3372c; --shadow:0 8px 28px rgba(10,37,54,.08);
+  --navy:#0f3d2e; --navy2:#145040; --green:#1e7a52; --gold:#d4b25a; --gold2:#e9d08f;
+  --bg:#f3f5f0; --card:#ffffff; --text:#1b2830; --muted:#66737c; --line:#dce3d5; --soft:#f7f9f4;
+  --red:#a3372c; --shadow:0 8px 28px rgba(15,61,46,.08);
 }
 [data-theme="dark"]{
-  --bg:#0c1820; --card:#13232e; --text:#e4eaee; --muted:#93a3ad; --line:#21384a; --soft:#172b38;
-  --navy:#081d2a; --shadow:0 8px 28px rgba(0,0,0,.35);
+  --bg:#0b1813; --card:#12241c; --text:#e4eaee; --muted:#93a3ad; --line:#22382d; --soft:#172d23;
+  --navy:#0a2219; --shadow:0 8px 28px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -33,9 +33,9 @@ a{color:inherit;text-decoration:none}
 .pill-btn:hover{background:var(--gold);color:var(--navy);border-color:var(--gold)}
 
 /* الترويسة */
-header.brand{background:linear-gradient(120deg,#0a2536 0%,#11384f 55%,#0d6a4d 120%);color:#fff;position:relative;overflow:hidden}
+header.brand{background:linear-gradient(120deg,#0f3d2e 0%,#145040 55%,#1e7a52 120%);color:#fff;position:relative;overflow:hidden}
 header.brand::after{content:"";position:absolute;inset:auto 0 0 0;height:5px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold))}
-header.brand::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 50%,rgba(230,204,134,.12),transparent 40%);pointer-events:none}
+header.brand::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 50%,rgba(233,208,143,.12),transparent 40%);pointer-events:none}
 header.brand .container{display:flex;align-items:center;gap:20px;padding:22px 0}
 .emblem{width:84px;height:84px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;background:rgba(255,255,255,.06);flex-shrink:0;overflow:hidden}
 .emblem img{width:100%;height:100%;object-fit:contain}
@@ -51,14 +51,14 @@ header.brand .container{display:flex;align-items:center;gap:20px;padding:22px 0}
 /* شريط الأخبار */
 .ticker{background:var(--gold);color:var(--navy);font-weight:700;font-size:14px;overflow:hidden;white-space:nowrap}
 .ticker .container{display:flex;align-items:center;gap:12px}
-.ticker .tag{background:var(--navy);color:var(--gold2);padding:7px 14px;flex-shrink:0}
-.ticker .track{overflow:hidden;flex:1}
-.ticker .move{display:inline-block;padding-inline-start:100%;animation:tick 45s linear infinite}
+.ticker .tag{background:var(--navy);color:var(--gold2);padding:7px 14px;flex-shrink:0;position:relative;z-index:1}
+.ticker .track{overflow:hidden;flex:1;position:relative;height:36px}
+.ticker .move{position:absolute;top:50%;white-space:nowrap;animation:tick 40s linear infinite}
 html[dir="ltr"] .ticker .move{animation-name:tickL}
 .ticker .move span{margin-inline-end:50px}
 .ticker:hover .move{animation-play-state:paused}
-@keyframes tick{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@keyframes tickL{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@keyframes tick{from{left:0;transform:translate(-100%,-50%)}to{left:100%;transform:translate(0,-50%)}}
+@keyframes tickL{from{left:100%;transform:translate(0,-50%)}to{left:0;transform:translate(-100%,-50%)}}
 
 /* القائمة */
 nav.main{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50;box-shadow:0 2px 12px rgba(0,0,0,.05)}
@@ -70,13 +70,15 @@ nav.main a:hover,nav.main a.active{border-bottom-color:var(--gold);color:var(--g
 .menu-btn{display:none;background:none;border:0;font-size:26px;color:var(--text);padding:10px;cursor:pointer}
 
 /* البطل */
-.hero{background:linear-gradient(rgba(10,37,54,.9),rgba(10,37,54,.94)),repeating-linear-gradient(45deg,#11384f 0 2px,transparent 2px 22px);color:#fff;padding:60px 0 100px}
+.hero{background:#0f3d2e;color:#fff;padding:60px 0 100px;position:relative;overflow:hidden}
+.hero .wm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .container{position:relative}
 .hero .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:30px;align-items:center}
 .hero h1{font-size:38px;font-weight:800;line-height:1.35;margin-bottom:12px}
 .hero h1 em{font-style:normal;color:var(--gold2)}
 .hero p{opacity:.9;font-size:17px}
 .hero .cta{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
-.hero-panel{background:rgba(255,255,255,.06);border:1px solid rgba(230,204,134,.3);border-radius:16px;padding:20px}
+.hero-panel{background:rgba(255,255,255,.06);border:1px solid rgba(233,208,143,.3);border-radius:16px;padding:20px}
 .hero-panel h4{color:var(--gold2);font-size:15px;margin-bottom:10px}
 .hero-panel .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.15);font-size:15px}
 .hero-panel .row:last-child{border:0}
@@ -132,7 +134,7 @@ th{background:var(--navy2);color:#fff;padding:11px 12px;text-align:start;font-we
 td{padding:10px 12px;border-bottom:1px solid var(--line)}
 tr:nth-child(even) td{background:var(--soft)}
 td.num{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
-tr.total td{background:#efe5cc !important;font-weight:800;color:#1b2830}
+tr.total td{background:#ece5c8 !important;font-weight:800;color:#1b2830}
 
 /* مراحل الموازنة */
 .steps{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;counter-reset:s}
@@ -194,13 +196,13 @@ tr.total td{background:#efe5cc !important;font-weight:800;color:#1b2830}
 .doc .m{font-size:13px;color:var(--muted)}
 
 /* موازنة المواطن */
-.citizen{background:linear-gradient(135deg,var(--green),#08452f);color:#fff;border-radius:20px;padding:32px}
+.citizen{background:linear-gradient(135deg,var(--green),#0c3024);color:#fff;border-radius:20px;padding:32px}
 .citizen h3{font-size:26px;margin-bottom:6px}
 .dinar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
 .dinar div{background:rgba(255,255,255,.1);border-radius:12px;padding:14px;text-align:center}
 .dinar b{display:block;font-size:28px;color:var(--gold2)}
 .assume{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
-.assume div{border:1px solid rgba(230,204,134,.4);border-radius:12px;padding:12px}
+.assume div{border:1px solid rgba(233,208,143,.4);border-radius:12px;padding:12px}
 .assume small{display:block;opacity:.8}
 .assume b{font-size:20px;color:var(--gold2)}
 
@@ -285,6 +287,7 @@ footer .copy{border-top:1px solid rgba(255,255,255,.1);margin-top:22px;padding-t
 </nav>
 
 <div class="hero" id="home">
+  <svg class="wm" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><g fill="#d4b25a" fill-opacity="0.07"><rect x="40" y="300" width="34" height="120"/><rect x="86" y="250" width="34" height="170"/><rect x="132" y="270" width="34" height="150"/><rect x="178" y="210" width="34" height="210"/><rect x="224" y="230" width="34" height="190"/><rect x="270" y="180" width="34" height="240"/></g><g fill="none" stroke="#d4b25a" stroke-width="2"><polyline stroke-opacity="0.22" points="0,370 100,335 200,345 300,280 400,300 500,225 600,245 700,160 800,180 900,120 1000,135 1100,70 1200,85"/><polyline stroke-opacity="0.12" points="0,400 120,380 240,388 360,330 480,345 600,290 720,305 840,240 960,255 1080,190 1200,175"/><polyline stroke-opacity="0.08" stroke-dasharray="6 8" points="0,330 150,320 300,300 450,305 600,260 750,270 900,215 1050,225 1200,160"/></g><g fill="#d4b25a" fill-opacity="0.25"><circle cx="700" cy="160" r="5"/><circle cx="900" cy="120" r="5"/><circle cx="1100" cy="70" r="5"/></g></svg>
   <div class="container grid">
     <div>
       <h1 data-th="heroT"></h1>
@@ -530,7 +533,7 @@ const t = k => T[lang][k];
 const nf = (n,d=2) => n==null ? t("na") : Number(n).toLocaleString(lang==="ar"?"ar-IQ":"en-US",{maximumFractionDigits:d});
 const sum = a => a.reduce((s,x)=>s+x.v,0);
 const dAr = s => new Date(s).toLocaleDateString(lang==="ar"?"ar-IQ":"en-GB",{year:"numeric",month:"long",day:"numeric"});
-const PAL = ["#0a2536","#0d6a4d","#c49a3c","#a3372c","#3f7fa6","#7d6b9e","#9aa5ab"];
+const PAL = ["#0f3d2e","#1e7a52","#d4b25a","#a3372c","#3f7fa6","#7d6b9e","#9aa5ab"];
 const wd = () => BUDGETS.filter(b=>b.expense&&b.expense.length);
 let curYear = "2024";
 const charts = {};
@@ -538,7 +541,7 @@ const charts = {};
 function chartColors(){
   const dark = theme==="dark";
   Chart.defaults.color = dark ? "#c9d4da" : "#33424b";
-  Chart.defaults.borderColor = dark ? "#21384a" : "#e7e1d3";
+  Chart.defaults.borderColor = dark ? "#22382d" : "#e7e1d3";
   Chart.defaults.font.family = lang==="ar" ? "Tajawal, Tahoma, sans-serif" : "Inter, sans-serif";
 }
 function mk(id,cfg){ charts[id] && charts[id].destroy(); charts[id] = new Chart(document.getElementById(id),cfg); }
@@ -598,12 +601,12 @@ function renderBudget(){
   document.getElementById("tblExp").innerHTML = tbl(b.expense,t("exp"));
 
   mk("chartTrend",{type:"bar",data:{labels:wd().map(x=>x.year+(x.status==="est"?"*":"")),datasets:[
-    {label:t("rev"),data:wd().map(x=>sum(x.revenue)),backgroundColor:"#0d6a4d",borderRadius:6},
-    {label:t("exp"),data:wd().map(x=>sum(x.expense)),backgroundColor:"#11384f",borderRadius:6},
+    {label:t("rev"),data:wd().map(x=>sum(x.revenue)),backgroundColor:"#1e7a52",borderRadius:6},
+    {label:t("exp"),data:wd().map(x=>sum(x.expense)),backgroundColor:"#145040",borderRadius:6},
     {label:t("def"),data:wd().map(x=>x.deficit),backgroundColor:"#a3372c",borderRadius:6}]},
     options:{maintainAspectRatio:false,plugins:{legend}}});
   if(b.expense.length>1){
-    mk("chartExp",{type:"doughnut",data:{labels:b.expense.map(x=>L(x.k)),datasets:[{data:b.expense.map(x=>x.v),backgroundColor:PAL,borderWidth:2,borderColor:theme==="dark"?"#13232e":"#fff"}]},options:{maintainAspectRatio:false,plugins:{legend}}});
+    mk("chartExp",{type:"doughnut",data:{labels:b.expense.map(x=>L(x.k)),datasets:[{data:b.expense.map(x=>x.v),backgroundColor:PAL,borderWidth:2,borderColor:theme==="dark"?"#12241c":"#fff"}]},options:{maintainAspectRatio:false,plugins:{legend}}});
   } else {
     charts.chartExp && charts.chartExp.destroy(); charts.chartExp=null;
     const c=document.getElementById("chartExp"),x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);
@@ -613,8 +616,8 @@ function renderBudget(){
 function setYear(y){curYear=y;renderKPIs();renderBudget()}
 
 function renderExecution(){
-  mk("chartExe",{type:"bar",data:{labels:[t("actualExp"),t("actualRev"),t("gap")],datasets:[{data:[EXECUTION.exp,EXECUTION.rev,+(EXECUTION.exp-EXECUTION.rev).toFixed(1)],backgroundColor:["#11384f","#0d6a4d","#a3372c"],borderRadius:8}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
-  mk("chartMix",{type:"doughnut",data:{labels:[t("oil"),t("nonoil")],datasets:[{data:[EXECUTION.oil5,EXECUTION.nonoil5],backgroundColor:["#c49a3c","#0d6a4d"],borderWidth:2,borderColor:theme==="dark"?"#13232e":"#fff"}]},options:{maintainAspectRatio:false,plugins:{legend}}});
+  mk("chartExe",{type:"bar",data:{labels:[t("actualExp"),t("actualRev"),t("gap")],datasets:[{data:[EXECUTION.exp,EXECUTION.rev,+(EXECUTION.exp-EXECUTION.rev).toFixed(1)],backgroundColor:["#145040","#1e7a52","#a3372c"],borderRadius:8}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  mk("chartMix",{type:"doughnut",data:{labels:[t("oil"),t("nonoil")],datasets:[{data:[EXECUTION.oil5,EXECUTION.nonoil5],backgroundColor:["#d4b25a","#1e7a52"],borderWidth:2,borderColor:theme==="dark"?"#12241c":"#fff"}]},options:{maintainAspectRatio:false,plugins:{legend}}});
 }
 
 function renderCitizen(){
