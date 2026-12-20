@@ -114,9 +114,9 @@ var ACTIVITIES = [
   {d:"2026-11-30",i:"📝",img:"",t:{ar:"عنوان النشاط يُكتب هنا",en:"Activity title here"},p:{ar:"وصف مختصر للنشاط.",en:"Short description."}}
 ];
 var STATEMENTS = [
-  {d:"2026-12-17",w:{ar:"رئيس اللجنة",en:"Committee Chair"},t:{ar:"نص التصريح يُكتب هنا.",en:"Statement text here."}},
-  {d:"2026-12-10",w:{ar:"مقرر اللجنة",en:"Committee Rapporteur"},t:{ar:"نص التصريح يُكتب هنا.",en:"Statement text here."}},
-  {d:"2026-12-02",w:{ar:"بيان اللجنة",en:"Committee statement"},t:{ar:"نص البيان يُكتب هنا.",en:"Statement text here."}}
+  {d:"2026-12-17",t:{ar:"نص التصريح يُكتب هنا.",en:"Statement text here."}},
+  {d:"2026-12-10",t:{ar:"نص التصريح يُكتب هنا.",en:"Statement text here."}},
+  {d:"2026-12-02",t:{ar:"نص التصريح يُكتب هنا.",en:"Statement text here."}}
 ];
 var MEMBERS = [
   {n:{ar:"الاسم",en:"Name"}, rank:"chair", img:"", order:1},

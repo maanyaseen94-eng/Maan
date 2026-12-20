@@ -495,7 +495,7 @@ const T = {
   cycE:"كيف تُصنع الموازنة",cycT:"دورة الموازنة العامة",tlE:"محطات",tlT:"الخط الزمني للموازنات",
   finE:"الرقابة",finT:"الحسابات الختامية",finP:"حالة الحسابات الختامية للسنوات المالية — تُحدَّث من اللجنة",year:"السنة",status:"الحالة",
   lawE:"التشريعات",lawT:"القوانين والتشريعات المالية",lawPh:"ابحث باسم القانون أو رقمه أو سنته...",allCats:"كل التصنيفات",no:"رقم",ofYear:"لسنة",view:"عرض النص",inForce:"نافذ",draft:"مقترح",noRes:"لا توجد نتائج مطابقة.",
-  actE:"آخر الأخبار",actT:"نشاطات اللجنة",stE:"الإعلام",stT:"التصريحات والبيانات",memE:"الهيكل",memT:"أعضاء اللجنة",docE:"المكتبة",docT:"التقارير والوثائق",faqE:"مساعدة",faqT:"الأسئلة الشائعة",
+  actE:"آخر الأخبار",actT:"نشاطات اللجنة",stE:"الإعلام",stT:"تصريحات رئيس اللجنة المالية",memE:"الهيكل",memT:"أعضاء اللجنة",docE:"المكتبة",docT:"التقارير والوثائق",faqE:"مساعدة",faqT:"الأسئلة الشائعة",
   nlT:"النشرة البريدية",nlP:"اشترك لتصلك آخر التقارير والبيانات المالية.",nlB:"اشترك",emailPh:"بريدك الإلكتروني",
   conE:"نسمع منك",conT:"تواصل معنا",formT:"أرسل رسالة أو مقترحاً",fName:"الاسم الكامل",fPhone:"رقم الهاتف",fEmail:"البريد الإلكتروني",fProv:"المحافظة",fMsg:"نص الرسالة",send:"إرسال",okMsg:"تم استلام رسالتك، وسيتم التواصل معك قريباً.",
   fTypes:["نوع الرسالة","استفسار","مقترح تشريعي","شكوى","طلب معلومات مالية","طلب مقابلة"],infoT:"معلومات الاتصال",mapPh:"📍 مكان خريطة الموقع",
@@ -516,7 +516,7 @@ const T = {
   cycE:"How a budget is made",cycT:"The Budget Cycle",tlE:"Milestones",tlT:"Budget Timeline",
   finE:"Oversight",finT:"Final Accounts",finP:"Status of final accounts by fiscal year — updated by the committee",year:"Year",status:"Status",
   lawE:"Legislation",lawT:"Financial Laws & Legislation",lawPh:"Search by name, number or year...",allCats:"All categories",no:"No.",ofYear:"of",view:"View text",inForce:"In force",draft:"Draft",noRes:"No matching results.",
-  actE:"Latest",actT:"Committee Activities",stE:"Media",stT:"Statements & Press Releases",memE:"Structure",memT:"Committee Members",docE:"Library",docT:"Reports & Documents",faqE:"Help",faqT:"Frequently Asked Questions",
+  actE:"Latest",actT:"Committee Activities",stE:"Media",stT:"Statements of the Finance Committee Chair",memE:"Structure",memT:"Committee Members",docE:"Library",docT:"Reports & Documents",faqE:"Help",faqT:"Frequently Asked Questions",
   nlT:"Newsletter",nlP:"Subscribe to receive the latest reports and financial data.",nlB:"Subscribe",emailPh:"Your email",
   conE:"We hear you",conT:"Contact Us",formT:"Send a message or proposal",fName:"Full name",fPhone:"Phone number",fEmail:"Email",fProv:"Governorate",fMsg:"Message",send:"Send",okMsg:"Your message has been received. We will contact you soon.",
   fTypes:["Message type","Inquiry","Legislative proposal","Complaint","Financial information request","Meeting request"],infoT:"Contact information",mapPh:"📍 Map placeholder",
@@ -630,7 +630,10 @@ function renderLists(){
   document.getElementById("steps").innerHTML = STEPS.map(s=>`<div class="step"><div class="i">${s.i}</div><b>${L(s.t)}</b><p>${L(s.p)}</p></div>`).join("");
   document.getElementById("tblFinal").innerHTML = `<tr><th>${t("year")}</th><th>${t("status")}</th></tr>`+FINAL_ACCOUNTS.map(f=>`<tr><td class="num">${f.y}</td><td>${L(f.s)}</td></tr>`).join("");
   document.getElementById("actList").innerHTML = ACTIVITIES.map(a=>`<article class="news"><div class="img">${a.img?`<img src="${a.img}" alt="">`:a.i}</div><div class="body"><div class="date">${dAr(a.d)}</div><h3>${L(a.t)}</h3><p>${L(a.p)}</p></div></article>`).join("");
-  document.getElementById("stList").innerHTML = STATEMENTS.map(s=>`<div class="statement"><div class="date">${dAr(s.d)}</div><p>${L(s.t)}</p><div class="who">— ${L(s.w)}</div></div>`).join("");
+  const chair=MEMBERS.find(m=>m.rank==="chair");
+  const chairName=chair&&L(chair.n)&&!["الاسم","Name"].includes(L(chair.n))?L(chair.n)+" — ":"";
+  const chairTitle=lang==="ar"?"رئيس اللجنة المالية":"Chair of the Finance Committee";
+  document.getElementById("stList").innerHTML = STATEMENTS.map(s=>`<div class="statement"><div class="date">${dAr(s.d)}</div><p>${L(s.t)}</p><div class="who">— ${chairName}${chairTitle}</div></div>`).join("");
   const ROLE={chair:{ar:"رئيس اللجنة المالية",en:"Chair of the Finance Committee"},first:{ar:"النائب الأول لرئيس اللجنة المالية",en:"First Deputy Chair"},second:{ar:"نائب رئيس اللجنة المالية",en:"Deputy Chair"},member:{ar:"عضو اللجنة",en:"Committee Member"}};
   const card=(m,cls="")=>`<div class="member ${cls}"><div class="av">${m.img?`<img src="${m.img}" alt="">`:"👤"}</div><div class="n">${L(m.n)}</div><div class="r">${L(m.rank?ROLE[m.rank]:m.r)}</div></div>`;
   const leadOrder=["first","chair","second"];

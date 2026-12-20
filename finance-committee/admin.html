@@ -122,8 +122,8 @@ const RANK={chair:0,first:1,second:2,member:3};
 const S = {
   activities:{t:"النشاطات",icon:"📰",def:"ACTIVITIES",sort:(a,b)=>(b.d||"").localeCompare(a.d||""),
     cols:x=>[x.img,x.t?.ar,x.d],fields:[{k:"d",l:"التاريخ",type:"date"},{k:"t",l:"العنوان",type:"bi"},{k:"p",l:"الوصف",type:"biArea"},{k:"img",l:"الصورة",type:"image",max:1000},{k:"i",l:"أيقونة بدل الصورة (اختياري)",type:"text",hint:"إيموجي مثل 🏛️ تظهر إذا ما كو صورة"}]},
-  statements:{t:"التصريحات",icon:"🎙️",def:"STATEMENTS",sort:(a,b)=>(b.d||"").localeCompare(a.d||""),
-    cols:x=>[null,x.t?.ar,x.d],fields:[{k:"d",l:"التاريخ",type:"date"},{k:"w",l:"صاحب التصريح",type:"bi"},{k:"t",l:"نص التصريح",type:"biArea"}]},
+  statements:{t:"تصريحات رئيس اللجنة",icon:"🎙️",def:"STATEMENTS",sort:(a,b)=>(b.d||"").localeCompare(a.d||""),
+    cols:x=>[null,x.t?.ar,x.d],fields:[{k:"d",l:"التاريخ",type:"date"},{k:"t",l:"نص تصريح رئيس اللجنة المالية",type:"biArea"}]},
   members:{t:"الأعضاء",icon:"👥",def:"MEMBERS",sort:(a,b)=>(RANK[a.rank]??3)-(RANK[b.rank]??3)||(a.order??0)-(b.order??0),
     cols:x=>[x.img,x.n?.ar,{chair:"رئيس اللجنة",first:"النائب الأول",second:"نائب الرئيس",member:"عضو"}[x.rank]||x.r?.ar],fields:[{k:"n",l:"الاسم",type:"bi"},{k:"rank",l:"المنصب",type:"select",opts:{chair:"رئيس اللجنة المالية",first:"النائب الأول لرئيس اللجنة",second:"نائب رئيس اللجنة",member:"عضو"}},{k:"img",l:"الصورة",type:"image",max:500},{k:"order",l:"الترتيب (للأعضاء)",type:"number"}]},
   laws:{t:"القوانين",icon:"⚖️",def:"LAWS",
