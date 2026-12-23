@@ -198,6 +198,7 @@ small.d{display:block;color:var(--mut);font-size:11.5px}
       <span class="uchip" id="uchip"></span>
       <button class="btn btn-l btn-s hidden" id="bOffices">المكاتب والأعداد</button>
       <button class="btn btn-l btn-s hidden" id="bUsers">المستخدمون</button>
+      <button class="btn btn-l btn-s hidden" id="bTrash">🗑 المحذوفات</button>
       <button class="btn btn-l btn-s hidden" id="bSettings">إعدادات التخزين</button>
       <button class="btn btn-l btn-s" id="bPass">كلمة المرور</button>
       <button class="btn btn-l btn-s" id="bOut">خروج</button>
@@ -450,7 +451,7 @@ function openModal(title, body, foot='', cls=''){
   $('#modal').innerHTML=`<div class="ov" id="ov"><div class="md ${cls}"><div class="mh"><h3>${title}</h3><button class="mx" onclick="closeModal()">×</button></div><div class="mb">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`;
   $('#ov').addEventListener('mousedown',e=>{ if(e.target.id==='ov') closeModal(); });
 }
-function closeModal(){ $('#modal').innerHTML=''; PENDING.length=0; }
+function closeModal(){ $('#modal').innerHTML=''; PENDING.length=0; S.forceSerial=null; }
 function confirmBox(msg, okTxt='تأكيد', danger=true){
   return new Promise(res=>{
     $('#cmodal').innerHTML=`<div class="ov" style="z-index:70"><div class="md sm"><div class="mh"><h3>تأكيد</h3></div><div class="mb">${msg}</div><div class="mf"><button class="btn ${danger?'btn-d':'btn-p'}" id="cOk">${okTxt}</button><button class="btn btn-o" id="cNo">إلغاء</button></div></div></div>`;
@@ -483,6 +484,7 @@ function enter(usr){
   applyScope(); S.offShown=false;
   document.querySelectorAll('.ed').forEach(b=>b.classList.toggle('hidden',!can()));
   $('#bUsers').classList.toggle('hidden',usr.role!=='admin');
+  $('#bTrash').classList.toggle('hidden',usr.role!=='admin');
   $('#bSettings').classList.toggle('hidden',usr.role!=='admin');
   render(); clearTimeout(S.lt); S.lt=setTimeout(lateAlert,1200); setTimeout(officeAlert,1500);
 }
@@ -641,7 +643,7 @@ function fillDatalists(){
   $('#dlOut').innerHTML=[...S.sadir].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(r=>`<option value="${esc(r.bookNo)}">${esc(bn(r))} — ${esc(r.subject)} — ${esc(r.entity)}</option>`).join('');
 }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{ S.tab=t.dataset.tab; render(); });
-$('#bAddS').onclick=()=>formSadir();
+$('#bAddS').onclick=()=>{ S.forceSerial=null; formSadir(); };
 $('#bAddW').onclick=()=>formWarid();
 
 /* ===================== المرفقات في النماذج ===================== */
@@ -693,6 +695,8 @@ function formSadir(id){
     $('#f_delay').value = tmp.status==='منجز'?'منجز': d==null?'':(d>LATE_DAYS?`متأخر ${d-LATE_DAYS} يوم (مضى ${d})`:`مضى ${d} من ${LATE_DAYS} يوم`); };
   $('#f_bookDate').onchange=upd; $('#f_status').onchange=upd; upd();
   const sbox=()=>{ if(r){ $('#sbox').innerHTML=`<span>رقم الكتاب (ثابت)</span><b>${esc(bn(r))}</b>`; return; }
+    if(S.forceSerial){ const fo=S.offices.find(x=>x.id===S.forceSerial.officeId); $('#f_officeId').value=fo.id; $('#f_officeId').disabled=true;
+      $('#sbox').innerHTML=`<span>إعادة إنشاء كتاب محذوف — بنفس رقمه الأصلي<br><small class="d">لا يتأثر عدّاد ${esc(fo.name)}</small></span><b>${esc(fo.prefix)} / ${S.forceSerial.n}</b>`; $('#fSave').disabled=false; return; }
     const o=S.offices.find(x=>x.id===$('#f_officeId').value); if(!o) return;
     const n=offLast(o)+1, ok=n<=o.end;
     $('#sbox').innerHTML = ok ? `<span>رقم الكتاب — يُولَّد تلقائياً عند الحفظ<br><small class="d">${esc(o.name)} · السلسلة ${o.start} – ${o.end} · متبقٍّ ${o.end-n+1}</small></span><b>${esc(o.prefix)} / ${n}</b>`
@@ -717,11 +721,14 @@ async function saveSadir(r){
       toast('تم تحديث الكتاب','s');
     } else {
       const officeId=$('#f_officeId').value;
-      const {n:serial, office}=await DB.allocOffice(officeId);
+      const fs=S.forceSerial && S.forceSerial.officeId===officeId ? S.forceSerial : null;
+      if(fs && S._sadir.some(x=>x.officeId===officeId && +x.serial===fs.n)) throw new Error('يوجد كتاب بهذا العدد مسبقاً');
+      const {n:serial, office}= fs ? {n:fs.n, office:S.offices.find(o=>o.id===officeId)} : await DB.allocOffice(officeId);
       Object.assign(data,{officeId, prefix:office.prefix, bookNo:String(serial)});
       const caption=`📤 كتاب صادر — العدد ${serial}\n${bn(data)}\n${office.name}\nالموضوع: ${data.subject}\nالجهة: ${data.entity}\nالتصنيف: ${data.category}\nالتاريخ: ${fmtDate(data.bookDate)}${data.requester?'\nصاحب الطلب: '+data.requester:''}`;
       const nf=await uploadFiles(PENDING,caption);
-      await DB.add('sadir',{...data,serial,files:nf,createdAt:Date.now(),createdBy:S.user.username});
+      await DB.add('sadir',{...data,serial,files:nf,createdAt:Date.now(),createdBy:S.user.username,...(fs?{recreated:true}:{})});
+      S.forceSerial=null;
       toast(`تم حفظ الكتاب — رقم الكتاب <b>${esc(bn(data))}</b>`,'s',5000);
       if(serial===office.end) setTimeout(()=>toast(`⛔ هذا آخر عدد في سلسلة <b>${esc(office.name)}</b> (${office.end}). ${S.user.role==='admin'?'افتح عدداً جديداً من «المكاتب والأعداد».':'يرجى إبلاغ مدير النظام لفتح عدد جديد.'}`,'e',12000),600);
       else if(serial>=office.warnAt) setTimeout(()=>toast(`⚠ <b>${esc(office.name)}</b> وصل إلى العدد ${serial} — متبقٍّ ${office.end-serial} عدداً فقط. ${S.user.role==='admin'?'يُرجى فتح عدد جديد للمكتب.':'يرجى إبلاغ مدير النظام.'}`,'w',12000),600);
@@ -818,9 +825,9 @@ async function delSadir(id){
   if(!canDel()) return toast('لا تملك صلاحية الحذف — يمنحها مدير النظام من «المستخدمون»','e');
   const r=S.sadir.find(x=>x.id===id); if(!r) return;
   if(S.warid.some(w=>w.outId===id)) return toast('لا يمكن حذف كتاب صادر مرتبط به وارد — احذف الوارد أولاً','e',5000);
-  if(!await confirmBox(`هل تريد حذف الكتاب الصادر <b>${esc(bn(r))}</b> (العدد ${r.serial}) ومرفقاته نهائياً؟`,'حذف')) return;
+  if(!await confirmBox(`هل تريد حذف الكتاب الصادر <b>${esc(bn(r))}</b>؟<br><small>يُنقل إلى «المحذوفات» مع مرفقاته، ويستطيع مدير النظام استرجاعه.</small>`,'حذف')) return;
   loading(true,'جاري الحذف...');
-  try{ await deleteFiles(r.files); await DB.remove('sadir',id); closeModal(); toast('تم الحذف','s'); }catch(e){ toast(esc(e.message),'e'); } finally{ loading(false); }
+  try{ await DB.update('sadir',id,{deleted:true,deletedAt:Date.now(),deletedBy:S.user.username}); closeModal(); toast('نُقل الكتاب إلى «المحذوفات»','s'); }catch(e){ toast(esc(e.message),'e'); } finally{ loading(false); }
 }
 
 /* ===================== الكتاب الوارد ===================== */
@@ -895,9 +902,9 @@ function viewWarid(id){
 async function delWarid(id){
   if(!canDel()) return toast('لا تملك صلاحية الحذف — يمنحها مدير النظام من «المستخدمون»','e');
   const w=S.warid.find(x=>x.id===id); if(!w) return;
-  if(!await confirmBox(`هل تريد حذف الكتاب الوارد (العدد ${w.serial}) ومرفقاته نهائياً؟`,'حذف')) return;
+  if(!await confirmBox(`هل تريد حذف الكتاب الوارد (العدد ${w.serial})؟<br><small>يُنقل إلى «المحذوفات» مع مرفقاته، ويستطيع مدير النظام استرجاعه.</small>`,'حذف')) return;
   loading(true,'جاري الحذف...');
-  try{ await deleteFiles(w.files); await DB.remove('warid',id); closeModal(); toast('تم الحذف','s'); }catch(e){ toast(esc(e.message),'e'); } finally{ loading(false); }
+  try{ await DB.update('warid',id,{deleted:true,deletedAt:Date.now(),deletedBy:S.user.username}); closeModal(); toast('نُقل الكتاب إلى «المحذوفات»','s'); }catch(e){ toast(esc(e.message),'e'); } finally{ loading(false); }
 }
 
 /* ===================== تصدير Excel ===================== */
@@ -1154,6 +1161,55 @@ $('#bSettings').onclick=()=>{
 
 /* ===================== المكاتب والأعداد ===================== */
 $('#bOffices').onclick=officesModal;
+
+/* ===================== المحذوفات (سلة الاسترجاع) ===================== */
+function trashBadge(){ const n=(S._sadirDel||[]).length+(S._waridDel||[]).length; const b=$('#bTrash'); if(b) b.textContent=`🗑 المحذوفات${n?` (${n})`:''}`; if($('#trList')) trashRender(); }
+$('#bTrash').onclick=trashModal;
+function trashModal(){
+  if(!isAdmin()) return;
+  openModal('🗑 المحذوفات — استرجاع الكتب المحذوفة',`
+    <div class="hint" style="margin-bottom:10px">الكتب المحذوفة من أي حساب تُنقل هنا مع مرفقاتها. «استرجاع» يعيد الكتاب كما كان بنفس رقمه، و«حذف نهائي» يزيله مع مرفقاته ولا يمكن التراجع عنه.</div>
+    <div id="trList"></div>
+    <div class="sec" style="margin-top:16px">كتاب حُذف قبل تفعيل المحذوفات؟</div>
+    <div class="hint">يمكنك إعادة إنشائه يدوياً بنفس رقمه الأصلي دون أن يتأثر عدّاد المكتب:</div>
+    <div class="g2" style="margin-top:8px">
+      <div class="fld"><label>المكتب</label><select id="tr_off">${S.offices.map(o=>`<option value="${o.id}">${esc(o.name)} (${esc(o.prefix)})</option>`).join('')}</select></div>
+      <div class="fld"><label>العدد</label><input id="tr_n" type="number" placeholder="مثال: 1646"></div>
+    </div>
+    <button class="btn btn-o btn-s" id="trRe" style="margin-top:6px">✍ إعادة إنشاء الكتاب بهذا العدد</button>`,
+    `<button class="btn btn-o" onclick="closeModal()">إغلاق</button>`);
+  $('#trRe').onclick=()=>{
+    const officeId=$('#tr_off').value, n=parseInt($('#tr_n').value,10), o=S.offices.find(x=>x.id===officeId);
+    if(!o||!n) return toast('اختر المكتب واكتب العدد','e');
+    if(S._sadir.some(x=>x.officeId===officeId && +x.serial===n)) return toast('يوجد كتاب صادر بهذا العدد حالياً','e');
+    if((S._sadirDel||[]).some(x=>x.officeId===officeId && +x.serial===n)) return toast('هذا الكتاب موجود في المحذوفات — استخدم «استرجاع»','w',6000);
+    if(n>offLast(o)) return toast(`العدد ${n} لم يُصدر بعد في ${esc(o.name)} (آخر عدد ${offLast(o)})`,'e',6000);
+    closeModal(); S.forceSerial={officeId,n}; formSadir();
+  };
+  trashRender();
+}
+function trashRender(){
+  const el=$('#trList'); if(!el) return;
+  const items=[...(S._sadirDel||[]).map(r=>({k:'sadir',r,t:'صادر',no:bn(r)})),...(S._waridDel||[]).map(r=>({k:'warid',r,t:'وارد',no:'العدد '+r.serial}))]
+    .sort((a,b)=>(b.r.deletedAt||0)-(a.r.deletedAt||0));
+  el.innerHTML = items.length ? `<div class="tw"><table class="utbl"><thead><tr><th>النوع</th><th>الرقم</th><th>الموضوع</th><th>حُذف بواسطة</th><th>تاريخ الحذف</th><th></th></tr></thead><tbody>${
+    items.map(({k,r,t,no})=>`<tr><td>${t}</td><td><b>${esc(no)}</b></td><td>${esc(r.subject||'')}</td><td>${esc(r.deletedBy||'')}</td><td dir="ltr">${r.deletedAt?new Date(r.deletedAt).toLocaleString('en-GB'):''}</td>
+      <td style="white-space:nowrap"><button class="btn btn-p btn-s" onclick="trRestore('${k}','${r.id}')">↩ استرجاع</button> <button class="btn btn-d btn-s" onclick="trPurge('${k}','${r.id}')">حذف نهائي</button></td></tr>`).join('')}</tbody></table></div>`
+    : '<div class="muted" style="padding:14px;text-align:center">لا توجد كتب محذوفة</div>';
+}
+async function trRestore(k,id){
+  if(!isAdmin()) return;
+  const r=(k==='sadir'?S._sadirDel:S._waridDel).find(x=>x.id===id); if(!r) return;
+  if(k==='sadir' && S._sadir.some(x=>x.officeId===r.officeId && +x.serial===+r.serial)) return toast('يوجد كتاب نشط بنفس العدد — لا يمكن الاسترجاع','e');
+  try{ await DB.update(k,id,{deleted:false,deletedAt:null,deletedBy:null,restoredAt:Date.now(),restoredBy:S.user.username}); toast('تم استرجاع الكتاب','s'); }catch(e){ toast(esc(e.message),'e'); }
+}
+async function trPurge(k,id){
+  if(!isAdmin()) return;
+  const r=(k==='sadir'?S._sadirDel:S._waridDel).find(x=>x.id===id); if(!r) return;
+  if(!await confirmBox(`حذف نهائي للكتاب <b>${esc(k==='sadir'?bn(r):'العدد '+r.serial)}</b> ومرفقاته؟<br><b style="color:var(--late)">لا يمكن التراجع عن هذا.</b>`,'حذف نهائي')) { trashModal(); return; }
+  loading(true,'جاري الحذف النهائي...');
+  try{ await deleteFiles(r.files); await DB.remove(k,id); toast('تم الحذف النهائي','s'); }catch(e){ toast(esc(e.message),'e'); } finally{ loading(false); trashModal(); }
+}
 function officesModal(){
   const rows=S.offices.map(o=>{ const last=offLast(o), rem=o.end-last, st=last>=o.end?'<span class="b b-late">انتهت</span>':last>=o.warnAt?'<span class="b b-wip">قاربت على الانتهاء</span>':'<span class="b b-done">فعّالة</span>';
     return `<tr><td><b>${esc(o.name)}</b></td><td class="bn">${esc(o.prefix)} / العدد</td><td>${o.start} – ${o.end}</td><td>${o.warnAt}</td><td class="num">${last>=o.start?last:'—'}</td><td>${rem}</td><td>${st}</td>
@@ -1217,8 +1273,8 @@ function editOffice(id){
     S.offices=list.sort((a,b)=>(a.order||0)-(b.order||0)); if(S.user){ render(); setTimeout(officeAlert,300); }
     if($('#ov') && $('#ov').querySelector('h3')?.textContent==='المكاتب وسلاسل الأعداد') officesModal();
   });
-  DB.subscribe('sadir', list=>{ S._sadir=list; applyScope(); render(); clearTimeout(S.lt); S.lt=setTimeout(lateAlert,1200); });
-  DB.subscribe('warid', list=>{ S._warid=list; applyScope(); render(); });
+  DB.subscribe('sadir', list=>{ S._sadirDel=list.filter(x=>x.deleted); S._sadir=list.filter(x=>!x.deleted); trashBadge(); applyScope(); render(); clearTimeout(S.lt); S.lt=setTimeout(lateAlert,1200); });
+  DB.subscribe('warid', list=>{ S._waridDel=list.filter(x=>x.deleted); S._warid=list.filter(x=>!x.deleted); trashBadge(); applyScope(); render(); });
   DB.subscribe('meta', list=>{ S.settings=list.find(x=>x.id==='settings')||{}; });
 })();
 </script>
