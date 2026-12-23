@@ -528,7 +528,7 @@ function filterSadir(){
     if(f.hasInc==='yes' && !S.warid.some(w=>w.outId===r.id)) return false;
     if(f.hasInc==='no' && S.warid.some(w=>w.outId===r.id)) return false;
     return true;
-  }).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  }).sort((a,b)=>(b.serial||0)-(a.serial||0));
 }
 function filterWarid(){
   const f=S.filters.warid;
@@ -646,7 +646,7 @@ function renderTable(){
 function fillDatalists(){
   const u=k=>[...new Set(S.sadir.map(r=>r[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
   $('#dlEntity').innerHTML=u('entity'); $('#dlOffice').innerHTML=u('office'); $('#dlReq').innerHTML=u('requester');
-  $('#dlOut').innerHTML=[...S.sadir].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(r=>`<option value="${esc(r.bookNo)}">${esc(bn(r))} — ${esc(r.subject)} — ${esc(r.entity)}</option>`).join('');
+  $('#dlOut').innerHTML=[...S.sadir].sort((a,b)=>(b.serial||0)-(a.serial||0)).map(r=>`<option value="${esc(r.bookNo)}">${esc(bn(r))} — ${esc(r.subject)} — ${esc(r.entity)}</option>`).join('');
 }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{ S.tab=t.dataset.tab; render(); });
 $('#bAddS').onclick=()=>{ S.forceSerial=null; formSadir(); };
@@ -1082,7 +1082,7 @@ function scanModal(){
 }
 function scRender(){
   if(!$('#scList')) return;
-  const books=[...S.sadir].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const books=[...S.sadir].sort((a,b)=>(b.serial||0)-(a.serial||0));
   $('#scList').innerHTML = SCAN.map(it=>{
     const thumb = it.thumb ? `<img src="${it.thumb}" alt="" style="width:72px;height:94px;object-fit:cover;border-radius:6px;border:1px solid var(--bd);flex:none">`
       : `<div style="width:72px;height:94px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--pl);border-radius:6px;font-weight:800;color:var(--p)">${it.type==='application/pdf'?'PDF':'…'}</div>`;
