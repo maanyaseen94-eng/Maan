@@ -89,6 +89,12 @@ input[readonly]{background:#f3ead2;border-style:dashed}
 #usersD{width:min(560px,calc(100vw - 32px));max-height:85dvh;overflow:auto}
 #usersD h3{font-size:16px;margin-top:18px}
 #users.new{background:var(--gold);color:#16120a;border-radius:8px}
+.combo{position:relative}
+#education{background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23765200' stroke-width='2'/%3E%3C/svg%3E") left 14px center no-repeat;padding-left:36px}
+.opts{position:absolute;inset-inline:0;top:100%;z-index:5;margin-top:4px;max-height:270px;overflow:auto;background:#fff;border:1px solid var(--gold-t);border-radius:10px;box-shadow:0 10px 24px #0003}
+.opts button{display:block;width:100%;min-height:44px;padding:8px 14px;text-align:start;border-bottom:1px solid var(--line)}
+.opts button:hover,.opts .on{background:#f4e6bd}
+.opts p{padding:12px 14px;color:var(--mut);font-size:14px}
 .act{display:flex;gap:10px;flex-wrap:wrap}.act .btn:first-child{flex:1}
 .bar{display:grid;gap:10px;margin-bottom:14px}
 .cnt{color:var(--mut);font-size:15px}
@@ -193,8 +199,7 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <div class="f"><label for="motherName">اسم الأم الثلاثي</label><input id="motherName" maxlength="200"></div>
 <div class="f"><label for="nationalId">رقم البطاقة الموحدة <span class="req">(ضروري)</span></label><input id="nationalId" required aria-describedby="idH" class="ltr" inputmode="numeric" maxlength="40"><div class="hint" id="idH" aria-live="polite"></div></div>
 <div class="f"><label for="birthYear">سنة التولد <span class="auto">(تلقائي من رقم البطاقة)</span></label><input id="birthYear" class="ltr" readonly tabindex="-1"></div>
-<div class="f"><label for="education">التحصيل الدراسي</label><input id="education" list="edu" maxlength="200">
-<datalist id="edu"><option>ابتدائية<option>متوسطة<option>إعدادية<option>دبلوم<option>بكالوريوس<option>دبلوم عالي<option>ماجستير<option>دكتوراه</datalist></div>
+<div class="f combo"><label for="education">التحصيل الدراسي</label><input id="education" maxlength="200" role="combobox" aria-expanded="false" aria-controls="eduL" aria-autocomplete="list" placeholder="اختار أو اكتب"><div id="eduL" class="opts" role="listbox" hidden></div></div>
 <div class="f"><label for="specialty">التخصص الدقيق</label><input id="specialty" maxlength="200"></div>
 <div class="f"><label for="phone">رقم الهاتف</label><input id="phone" class="ltr" type="tel" inputmode="tel" maxlength="40"></div>
 <div class="f"><label for="address">العنوان</label><input id="address" maxlength="400"></div>
@@ -224,6 +229,7 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <script type="module">
 const $=id=>document.getElementById(id);
 const F=[["fullName","الاسم الرباعي واللقب"],["motherName","اسم الأم الثلاثي"],["birthYear","سنة التولد"],["nationalId","رقم البطاقة الموحدة"],["education","التحصيل الدراسي"],["specialty","التخصص الدقيق"],["phone","رقم الهاتف"],["address","العنوان"],["school","المدرسة المراد التنسيب لها"]];
+const EDU=["يقرأ ويكتب","ابتدائية","متوسطة","إعدادية","إعدادية مهنية","دبلوم","بكالوريوس","دبلوم عالي","ماجستير","دكتوراه"];
 const LTR=new Set(["birthYear","nationalId","phone"]);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
@@ -371,6 +377,19 @@ resetForm();toast(was?"تم حفظ التعديل":"تم الحفظ");
 if(was)tab("list");else $("fullName").focus();
 }catch(x){if(x?.code==="dup")showDup(x.key);else{console.error(x);$("formE").textContent=why(x)}}finally{$("save").disabled=false}
 };
+{const I=$("education"),L=$("eduL");let k=-1;
+const shut=()=>{L.hidden=true;I.setAttribute("aria-expanded","false");k=-1},set=v=>{I.value=v;shut()};
+const show=all=>{const v=I.value.trim(),m=all?EDU:EDU.filter(x=>norm(x).includes(norm(v)));
+L.innerHTML=m.map(x=>`<button type="button" role="option" tabindex="-1"${x===v?' class="on"':""}>${x}</button>`).join("")+(m.length?"":"<p>مو موجودة بالقائمة، وراح تنحفظ مثل ما كتبتها.</p>");
+L.hidden=false;L.scrollTop=0;k=-1;I.setAttribute("aria-expanded","true");
+const y=I.getBoundingClientRect();if(innerHeight-y.bottom<(innerWidth<1020?560:290))scrollBy(0,y.top-50)};
+I.onclick=()=>L.hidden?show(true):shut();I.oninput=()=>show(!I.value.trim());
+I.onkeydown=e=>{const b=[...L.querySelectorAll("button")];
+if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(L.hidden)return show(true);b.forEach(x=>x.classList.remove("on"));k=Math.max(0,Math.min(b.length-1,k+(e.key==="ArrowDown"?1:-1)));b[k]?.classList.add("on");b[k]?.scrollIntoView({block:"nearest"})}
+else if(e.key==="Enter"&&!L.hidden){e.preventDefault();b[k]?set(b[k].textContent):shut()}
+else if(e.key==="Escape")shut()};
+L.onmousedown=e=>e.preventDefault();L.onclick=e=>{const b=e.target.closest("button");if(b)set(b.textContent)};
+I.onblur=()=>{const v=clean(I.value);set(EDU.find(x=>norm(x)===norm(v))||v)}}
 function render(){
 const a=me?.admin,w=$("who"),cur=w.value;
 if(a){const m=new Map(rows.map(r=>[r.ownerEmail,r.ownerName]));
