@@ -55,16 +55,21 @@ body::before{content:"";position:fixed;z-index:-1;inset:0;background:var(--wm) c
 .panel>div{width:100%}.panel h1{text-align:start;font-size:28px}
 }
 .top{background:var(--gold);color:#16120a;border-bottom:4px solid #16120a;padding-top:env(safe-area-inset-top)}
-.top .in{max-width:1240px;margin:auto;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.top .in{padding:14px 16px;display:flex;gap:14px;align-items:center}
 .top img{width:62px;height:62px;flex:none;border-radius:50%;background:#16120a;padding:3px}
 .top .n{font-weight:600;line-height:1.45}.top .r{color:#3b2a05;font-size:14px}
 .sub{background:#fff;border-bottom:1px solid var(--line)}
-.sub .in{max-width:1240px;margin:auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+.sub .in{padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
 .sub h1{font-size:18px;line-height:1.5}
 .who{display:flex;align-items:center;flex-wrap:wrap}
 .who b{font-weight:600}
 .badge{background:var(--gold);color:#16120a;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;margin-inline-start:8px}
-main{max-width:1240px;margin:auto;padding:16px 16px 60px}
+main{padding:16px 16px 60px}
+#app[data-tab=form] .list,#app[data-tab=list] .entry{display:none}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px}
+.pager .btn{min-width:104px}
+.pager span{min-width:110px;text-align:center;font-weight:600}
+.sumr{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--gold);border-radius:10px;overflow:hidden;margin-bottom:16px}
 .tabs button{min-height:46px;font-weight:600;color:var(--gold-t);background:#fff}
 .tabs button[aria-selected=true]{background:var(--gold);color:#16120a}
@@ -86,11 +91,10 @@ input[readonly]{background:#f3ead2;border-style:dashed}
 #users.new{background:var(--gold);color:#16120a;border-radius:8px}
 .act{display:flex;gap:10px;flex-wrap:wrap}.act .btn:first-child{flex:1}
 .bar{display:grid;gap:10px;margin-bottom:14px}
-.cnt{color:var(--mut);font-size:15px;margin-bottom:10px}
+.cnt{color:var(--mut);font-size:15px}
 table{width:100%;border-collapse:collapse}
 .empty{text-align:center;color:var(--mut);padding:44px 16px}
 @media(max-width:1019px){
-#app[data-tab=form] .list,#app[data-tab=list] .entry{display:none}
 table,tbody,tr,td{display:block}thead{display:none}
 tr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 6px;margin-bottom:12px}
 td{display:grid;grid-template-columns:112px 1fr;gap:8px;padding:4px 0;overflow-wrap:anywhere}
@@ -102,13 +106,16 @@ td.ops{display:flex;justify-content:flex-end;border-top:1px solid var(--line);ma
 }
 @media(min-width:1020px){
 .top img{width:76px;height:76px}.top .n{font-size:20px}.top .r{font-size:16px}.sub h1{font-size:21px}
-.tabs{display:none}
-.cols{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px;align-items:start}
+.top .in,.sub .in{padding-inline:24px}main{padding-inline:24px}
+.tabs{max-width:460px}
+.entry .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px}
+.entry{padding:24px}.entry .act{max-width:420px}
+.sumr .pager{margin-top:0}
 .bar{grid-template-columns:1fr auto auto}.bar select{width:190px}
 .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 th,td{padding:10px 12px;text-align:start;vertical-align:top;font-size:14.5px;border-bottom:1px solid var(--line)}
-th{background:#f4e6bd;color:#3b2a05;white-space:nowrap;font-weight:600}
-td{overflow-wrap:break-word;min-width:92px}td.num{min-width:0}td.nm{font-weight:600;min-width:150px}
+th{background:#f4e6bd;color:#3b2a05;font-weight:600;vertical-align:bottom}
+td{overflow-wrap:break-word;min-width:78px}td .ltr{white-space:nowrap}td.num{min-width:0}td.nm{font-weight:600;min-width:150px}
 tbody tr:last-child td{border-bottom:0}
 td.ops{white-space:nowrap;padding-block:0}
 td.ops,th:last-child{position:sticky;inset-inline-end:0}td.ops{background:#fff;border-inline-start:1px solid var(--line)}
@@ -181,6 +188,7 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <div class="cols">
 <form class="card entry" id="entryF" novalidate autocomplete="off">
 <h2 id="formT">إدخال بيانات جديدة</h2>
+<div class="grid">
 <div class="f"><label for="fullName">الاسم الرباعي واللقب</label><input id="fullName" maxlength="200"></div>
 <div class="f"><label for="motherName">اسم الأم الثلاثي</label><input id="motherName" maxlength="200"></div>
 <div class="f"><label for="nationalId">رقم البطاقة الموحدة <span class="req">(ضروري)</span></label><input id="nationalId" required aria-describedby="idH" class="ltr" inputmode="numeric" maxlength="40"><div class="hint" id="idH" aria-live="polite"></div></div>
@@ -191,6 +199,7 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <div class="f"><label for="phone">رقم الهاتف</label><input id="phone" class="ltr" type="tel" inputmode="tel" maxlength="40"></div>
 <div class="f"><label for="address">العنوان</label><input id="address" maxlength="400"></div>
 <div class="f"><label for="school">المدرسة المراد التنسيب لها</label><input id="school" maxlength="300"></div>
+</div>
 <div class="act"><button class="btn" id="save">حفظ</button><button type="button" class="btn alt" id="cancel" hidden>إلغاء التعديل</button></div>
 <div class="err" id="formE" role="alert"></div>
 </form>
@@ -200,8 +209,9 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <select id="who" aria-label="صاحب الحساب" hidden></select>
 <button class="btn" id="xls">تصدير إكسل</button>
 </div>
-<div class="cnt" id="cnt" aria-live="polite"></div>
+<div class="sumr"><div class="cnt" id="cnt" aria-live="polite"></div><div class="pager" hidden></div></div>
 <div class="wrap" id="wrap"></div>
+<div class="pager" hidden></div>
 </section>
 </div>
 </main>
@@ -251,7 +261,8 @@ taken:async(k,id)=>{const x=await D.getDoc(D.doc(db,"keys",k));return x.exists()
 remove:r=>{const b=D.writeBatch(db);b.delete(D.doc(db,"entries",r.id));for(const k of r.uniq||[])b.delete(D.doc(db,"keys",k));return b.commit()}
 };
 }
-let chk=0,S,me=null,rows=[],editing=null,pendingId=null,stop=null,shown=[];
+const PER=25;
+let page=1,chk=0,S,me=null,rows=[],editing=null,pendingId=null,stop=null,shown=[];
 const LIVE=!!firebaseConfig.apiKey;
 const wait=p=>{let t;return Promise.race([p,new Promise((_,r)=>t=setTimeout(()=>r({code:"slow"}),15000))]).finally(()=>clearTimeout(t))};
 const why=e=>({
@@ -274,7 +285,7 @@ return new Promise(res=>{const d=$("dlg");let r=null;$("dY").onclick=()=>{r=inpu
 $("dI").onkeydown=e=>{if(e.key==="Enter")$("dY").click()};d.onclose=()=>res(r);d.showModal()});
 }
 let stopMe=null,stopU=null,opened=false,hasProfile=false;
-function close(){stop?.();stopU?.();stop=stopU=null;opened=false;rows=[];resetForm();$("q").value="";$("who").value="";if($("usersD").open)$("usersD").close()}
+function close(){stop?.();stopU?.();stop=stopU=null;opened=false;rows=[];page=1;resetForm();$("q").value="";$("who").value="";if($("usersD").open)$("usersD").close()}
 function gate(p){$("loginF").hidden=p!=="login";$("nameF").hidden=p!=="name";$("waitP").hidden=p!=="wait";view("gate")}
 async function onUser(u){
 stopMe?.();stopMe=null;close();me=u;hasProfile=false;$("myname").value="";$("loginE").textContent=$("nameE").textContent="";
@@ -367,18 +378,21 @@ w.innerHTML='<option value="">كل الحسابات</option>'+[...m].map(([e,n])
 const q=norm($("q").value).trim();
 shown=rows.filter(r=>(!a||!w.value||r.ownerEmail===w.value)&&(!q||norm(F.map(([k])=>r[k]).join(" ")+" "+r.ownerName).includes(q)));
 $("tcount").textContent=rows.length?`(${rows.length})`:"";
-const part=shown.length!==rows.length;
-$("cnt").textContent=rows.length?(part?`المعروض ${shown.length} من ${rows.length}`:`عدد السجلات: ${rows.length}`):"";
+const part=shown.length!==rows.length,pages=Math.max(1,Math.ceil(shown.length/PER));page=Math.min(Math.max(1,page),pages);
+const from=(page-1)*PER,cur25=shown.slice(from,from+PER);
+document.querySelectorAll(".pager").forEach(p=>{p.hidden=pages<2;p.innerHTML=`<button type="button" class="btn alt" data-p="-1"${page<2?" disabled":""}>السابق</button><span>صفحة ${page} من ${pages}</span><button type="button" class="btn alt" data-p="1"${page>=pages?" disabled":""}>التالي</button>`});
+$("cnt").textContent=rows.length?(part?`المعروض ${shown.length} من ${rows.length}`:`عدد السجلات: ${rows.length}`)+(pages>1?`، من ${from+1} إلى ${from+cur25.length}`:""):"";
 $("xls").textContent=part?`تصدير المعروض (${shown.length})`:"تصدير إكسل";$("xls").disabled=!shown.length;
 if(!shown.length){$("wrap").innerHTML=`<div class="empty">${rows.length?"ماكو نتيجة تطابق البحث.":"ماكو سجلات بعد. أول اسم تحفظه يظهر هنا."}</div>`;return}
 const seen={};for(const r of rows){const k=flat(r.fullName||"");if(k)seen[k]=(seen[k]||0)+1}
 const cols=a?[...F,["ownerName","مُدخل البيانات"]]:F;
 $("wrap").innerHTML=`<table><thead><tr><th>ت</th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}<th></th></tr></thead><tbody>`+
-shown.map((r,i)=>`<tr><td class="num">${i+1}</td>`+cols.map(([k,l])=>k==="fullName"?`<td class="nm">${esc(r[k])||"بدون اسم"}${seen[flat(r[k]||"")]>1?'<span class="same">اسم مشابه، تأكد منه</span>':""}</td>`
+cur25.map((r,i)=>`<tr><td class="num">${from+i+1}</td>`+cols.map(([k,l])=>k==="fullName"?`<td class="nm">${esc(r[k])||"بدون اسم"}${seen[flat(r[k]||"")]>1?'<span class="same">اسم مشابه، تأكد منه</span>':""}</td>`
 :`<td data-l="${l}"${r[k]?"":' class="none"'}><span${LTR.has(k)?' class="ltr"':""}>${esc(r[k])}</span></td>`).join("")+
 `<td class="ops"><button class="link" data-e="${esc(r.id)}">تعديل</button><button class="link del" data-d="${esc(r.id)}">حذف</button></td></tr>`).join("")+"</tbody></table>";
 }
-$("q").oninput=$("who").onchange=render;
+$("q").oninput=$("who").onchange=()=>{page=1;render()};
+document.querySelector(".list").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;page+=+b.dataset.p;render();const y=document.querySelector(".list").getBoundingClientRect().top+scrollY-12;if(scrollY>y)scrollTo(0,y)});
 $("wrap").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const r=rows.find(x=>x.id===(b.dataset.e||b.dataset.d));if(!r)return;
 if(b.dataset.e)return edit(r);
 if(await ask({title:"حذف السجل؟",text:`راح ينحذف سجل ${r.fullName||"بدون اسم"} نهائياً وما يرجع.`,yes:"حذف",danger:true}))
