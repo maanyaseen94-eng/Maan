@@ -87,6 +87,16 @@ input[readonly]{background:#f3ead2;border-style:dashed}
 .usr small{display:block;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 .usr .btn{min-height:44px;padding:0 16px}
 #usersD{width:min(560px,calc(100vw - 32px));max-height:85dvh;overflow:auto}
+#impD{width:min(620px,calc(100vw - 32px));max-height:88dvh;overflow:auto}
+#impF{margin-top:14px;padding:9px}
+#impD .act{position:sticky;bottom:-24px;background:#fff;margin:12px 0 -24px;padding:12px 0 24px}
+#impR ul{list-style:none;padding:0;margin-top:10px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+#impR li{padding:8px 12px;border-bottom:1px solid var(--line);font-size:14.5px}
+#impR h3{font-size:16px;margin-top:14px}
+#impR .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center}
+#impR .sum div{border:1px solid var(--line);border-radius:10px;padding:8px 4px}
+#impR .sum b{display:block;font-size:22px;line-height:1.3}
+#impP{width:100%;height:14px;margin-top:14px;accent-color:var(--gold-t)}
 #usersD h3{font-size:16px;margin-top:18px}
 #users.new{background:var(--gold);color:#16120a;border-radius:8px}
 .combo{position:relative}
@@ -117,7 +127,7 @@ td.ops{display:flex;justify-content:flex-end;border-top:1px solid var(--line);ma
 .entry .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px}
 .entry{padding:24px}.entry .act{max-width:420px}
 .sumr .pager{margin-top:0}
-.bar{grid-template-columns:1fr auto auto}.bar select{width:190px}
+.bar{grid-template-columns:1fr auto auto auto}.bar select{width:190px}
 .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 th,td{padding:10px 12px;text-align:start;vertical-align:top;font-size:14.5px;border-bottom:1px solid var(--line)}
 th{background:#f4e6bd;color:#3b2a05;font-weight:600;vertical-align:bottom}
@@ -213,6 +223,7 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <input id="q" type="search" placeholder="بحث بالاسم أو الرقم أو العنوان" aria-label="بحث">
 <select id="who" aria-label="صاحب الحساب" hidden></select>
 <button class="btn" id="xls">تصدير إكسل</button>
+<button class="btn alt" id="imp" hidden>استيراد إكسل</button>
 </div>
 <div class="sumr"><div class="cnt" id="cnt" aria-live="polite"></div><div class="pager" hidden></div></div>
 <div class="wrap" id="wrap"></div>
@@ -224,6 +235,13 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <dialog id="dlg"><h2 id="dT"></h2><p id="dP"></p><input id="dI" maxlength="120" aria-labelledby="dT" hidden>
 <div class="act"><button class="btn" id="dY"></button><button class="btn alt" id="dN">إلغاء</button></div></dialog>
 <dialog id="usersD"><h2>المستخدمين</h2><div id="usersL"></div><div class="act"><button class="btn alt" id="usersX">إغلاق</button></div></dialog>
+<dialog id="impD"><h2>استيراد إكسل</h2>
+<div id="impA"><p>ارفع ملف إكسل بنفس أعمدة ملف النظام. ما ينضاف شي قبل ما تشوف النتيجة وتوافق.</p>
+<input type="file" id="impF" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="ملف الإكسل">
+<button type="button" class="link" id="impT">تنزيل نموذج فارغ</button></div>
+<div id="impR" aria-live="polite"></div>
+<progress id="impP" hidden></progress>
+<div class="act"><button type="button" class="btn" id="impY" hidden></button><button type="button" class="btn alt" id="impX">إغلاق</button></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>document.querySelectorAll("[data-logo]").forEach(i=>i.src=LOGO);document.getElementById("ico").href=LOGO</script>
 <script type="module">
@@ -268,7 +286,7 @@ remove:r=>{const b=D.writeBatch(db);b.delete(D.doc(db,"entries",r.id));for(const
 };
 }
 const PER=25;
-let page=1,chk=0,S,me=null,rows=[],editing=null,pendingId=null,stop=null,shown=[];
+let importing=false,page=1,chk=0,S,me=null,rows=[],editing=null,pendingId=null,stop=null,shown=[];
 const LIVE=!!firebaseConfig.apiKey;
 const wait=p=>{let t;return Promise.race([p,new Promise((_,r)=>t=setTimeout(()=>r({code:"slow"}),15000))]).finally(()=>clearTimeout(t))};
 const why=e=>({
@@ -291,7 +309,7 @@ return new Promise(res=>{const d=$("dlg");let r=null;$("dY").onclick=()=>{r=inpu
 $("dI").onkeydown=e=>{if(e.key==="Enter")$("dY").click()};d.onclose=()=>res(r);d.showModal()});
 }
 let stopMe=null,stopU=null,opened=false,hasProfile=false;
-function close(){stop?.();stopU?.();stop=stopU=null;opened=false;rows=[];page=1;resetForm();$("q").value="";$("who").value="";if($("usersD").open)$("usersD").close()}
+function close(){stop?.();stopU?.();stop=stopU=null;opened=false;rows=[];page=1;resetForm();$("q").value="";$("who").value="";if($("usersD").open)$("usersD").close();if($("impD").open)$("impD").close()}
 function gate(p){$("loginF").hidden=p!=="login";$("nameF").hidden=p!=="name";$("waitP").hidden=p!=="wait";view("gate")}
 async function onUser(u){
 stopMe?.();stopMe=null;close();me=u;hasProfile=false;$("myname").value="";$("loginE").textContent=$("nameE").textContent="";
@@ -326,9 +344,9 @@ $("rename").onclick=async()=>{const n=await ask({title:"تعديل اسمك",yes
 if(n)try{await wait(S.setName(me,n,!hasProfile));toast("تغيّر الاسم")}catch(x){toast(why(x),1)}};
 $("out").onclick=()=>S.logout();
 function open(){
-opened=true;const a=me.admin;$("isadm").hidden=$("users").hidden=$("who").hidden=!a;tab("form");render();view("app");
+opened=true;const a=me.admin;$("isadm").hidden=$("users").hidden=$("imp").hidden=$("who").hidden=!a;tab("form");render();view("app");
 const er=x=>{if(opened)toast(why(x),1)};
-stop=S.watch(me,a,r=>{rows=r.map(x=>({...x,birthYear:x.birthYear||(x.nationalId||"").slice(0,4)})).sort((x,y)=>y.t-x.t);render()},er);
+stop=S.watch(me,a,r=>{rows=r.map(x=>({...x,birthYear:x.birthYear||(x.nationalId||"").slice(0,4)})).sort((x,y)=>y.t-x.t);if(!importing)render()},er);
 if(a)stopU=S.watchUsers(l=>people(l.filter(x=>x.uid!==me.uid)),er);
 }
 function people(l){
@@ -420,13 +438,13 @@ let xl;
 function loadXl(){return xl??=(async()=>{for(const u of["https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js","https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"])
 try{await new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});return}catch{}
 xl=null;throw 0})()}
-$("xls").onclick=async()=>{const b=$("xls"),data=[...shown];b.disabled=true;
+async function makeXls(b,data,blank){b.disabled=true;
 try{await loadXl()}catch{b.disabled=false;return toast("ما انفتحت أداة الإكسل. تأكد من الإنترنت وحاول مرة ثانية.",1)}
 try{
 const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("بيانات التعيينات",{views:[{rightToLeft:true,state:"frozen",ySplit:5}],
 pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:"5:5",margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}}});
 const cols=[["ت",6],["الاسم الرباعي واللقب",32],["اسم الأم الثلاثي",25],["سنة التولد",13],["رقم البطاقة الموحدة",21],["التحصيل الدراسي",20],["التخصص الدقيق",24],["رقم الهاتف",17],["العنوان",28],["المدرسة المراد التنسيب لها",36],["مُدخل البيانات",24],["إيميل المُدخل",30]];
-cols.forEach((c,i)=>ws.getColumn(i+1).width=c[1]);
+cols.forEach((c,i)=>{const k=ws.getColumn(i+1);k.width=c[1];if(blank&&i)k.numFmt="@"});
 const head=[["النائب المهندس عدي عواد الحُسين",15,"FF7A5A10"],["رئيس اللجنة المالية النيابية",13,"FF7A5A10"],["بوابة البيانات الخاصة بالتعيينات",16,"FF241A1C"]];
 head.forEach(([t,s,c],i)=>{ws.mergeCells(i+1,1,i+1,12);const x=ws.getCell(i+1,1);x.value=t;x.font={name:"Arial",size:s,bold:true,color:{argb:c}};x.alignment={horizontal:"center",vertical:"middle"};ws.getRow(i+1).height=28});
 ws.mergeCells(4,1,4,12);const dt=ws.getCell(4,1);dt.value=`تاريخ التصدير: ${new Date().toLocaleDateString("en-GB")}    العدد: ${data.length}`;dt.font={name:"Arial",size:11,color:{argb:"FF6D6062"}};dt.alignment={horizontal:"center",vertical:"middle"};ws.getRow(4).height=20;
@@ -439,10 +457,64 @@ x.alignment={vertical:"middle",wrapText:true,horizontal:[0,3,4,7].includes(i)?"c
 if(n%2)x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFBF6E6"}}})});
 ws.autoFilter={from:{row:5,column:1},to:{row:5+data.length,column:12}};
 const url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
-const d=new Date(),a=document.createElement("a");a.href=url;a.download=`بيانات التعيينات ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-toast(`تصدّر الملف، عدد السجلات ${data.length}`);
+const d=new Date(),a=document.createElement("a");a.href=url;a.download=blank?"نموذج استيراد التعيينات.xlsx":`بيانات التعيينات ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+toast(blank?"تنزّل النموذج":`تصدّر الملف، عدد السجلات ${data.length}`);
 }catch(x){console.error(x);toast("ما اكتمل التصدير. حاول مرة ثانية.",1)}finally{b.disabled=false}
-};
+}
+$("xls").onclick=()=>makeXls($("xls"),[...shown]);
+$("impT").onclick=()=>makeXls($("impT"),[],true);
+const MAX={fullName:200,motherName:200,education:200,specialty:200,phone:40,address:400,school:300},LIM=2000;
+let batch=[];
+const cellText=v=>{if(v==null)return"";if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==="object"){if(v.richText)return v.richText.map(t=>t.text).join("");if("result"in v)return cellText(v.result);if("text"in v)return cellText(v.text);return""}
+return typeof v==="number"?(Number.isInteger(v)?v.toFixed(0):String(v)):String(v)};
+function readSheet(wb){
+for(const ws of wb.worksheets)for(let n=1;n<=Math.min(20,ws.rowCount);n++){
+const map={};ws.getRow(n).eachCell((c,i)=>{const h=flat(cellText(c.value));const f=F.find(([,l])=>flat(l)===h);if(f&&!map[f[0]])map[f[0]]=i});
+if(!map.nationalId)continue;
+const out=[];for(let m=n+1;m<=ws.rowCount;m++){const row=ws.getRow(m),d={};let any=false;
+for(const[k]of F){let v=map[k]?cellText(row.getCell(map[k]).value):"";v=k==="nationalId"?idVal(v):k==="phone"?digits(v).replace(/\s/g,""):clean(v).slice(0,MAX[k]||200);
+if(k==="phone"){if(/^7\d{9}$/.test(v))v="0"+v;v=v.slice(0,40)}
+d[k]=v;if(v&&k!=="birthYear")any=true}
+if(!any)continue;d.birthYear=d.nationalId.slice(0,4);d.education=EDU.find(x=>norm(x)===norm(d.education))||d.education;out.push({n:m,d})}
+return{out,miss:F.filter(([k])=>k!=="birthYear"&&!map[k]).map(f=>f[1])}}
+return null}
+function check(list){
+const have=new Map(),ok=[],dups=[],bad=[];for(const r of rows)for(const k of r.uniq||[])have.set(k,"مسجل سابقاً بالنظام");
+for(const x of list){const id=x.d.nationalId,e=!id?"رقم البطاقة فارغ":!/^\d+$/.test(id)?"رقم البطاقة بيه حروف":id.length>3&&badYear(id)||(id.length!==12?`رقم البطاقة ${id.length} رقم، ولازم 12`:"");
+if(e){bad.push({...x,e});continue}
+const u=uniqOf(x.d),k=u.find(k=>have.has(k));if(k){dups.push({...x,e:(k.startsWith("id_")?"رقم البطاقة ":"الاسم مع اسم الأم ")+have.get(k)});continue}
+u.forEach(k=>have.set(k,`مكرر بالملف نفسه (سطر ${x.n})`));ok.push(x)}
+return{ok,dups,bad}}
+const probs=(t,a)=>a.length?`<h3>${t} (${a.length})</h3><ul>${a.slice(0,200).map(x=>`<li>سطر ${x.n}: <b>${esc(x.d.fullName)||"بدون اسم"}</b>، ${esc(x.e)}</li>`).join("")}${a.length>200?`<li>وباقي ${a.length-200}</li>`:""}</ul>`:"";
+function impReset(){batch=[];$("impF").value="";$("impR").innerHTML="";$("impY").hidden=true;$("impP").hidden=true;$("impA").hidden=false;$("impX").textContent="إغلاق"}
+$("imp").onclick=()=>{impReset();$("impD").showModal()};
+$("impX").onclick=()=>{if(importing)importing="stop";else $("impD").close()};
+$("impD").oncancel=e=>{if(importing)e.preventDefault()};
+$("impF").onchange=async()=>{const f=$("impF").files[0],R=$("impR"),err=t=>{R.innerHTML=`<p class="err">${t}</p>`};$("impY").hidden=true;batch=[];if(!f)return;
+if(!/\.xlsx$/i.test(f.name))return err("الملف لازم يكون إكسل بصيغة xlsx. إذا عندك xls قديم، افتحه بالإكسل واحفظه بصيغة xlsx.");
+if(f.size>15e6)return err("الملف كبير. أقصى حجم 15 ميغابايت.");
+R.innerHTML="<p>جاري قراءة الملف…</p>";
+try{await loadXl()}catch{return err("ما انفتحت أداة الإكسل. تأكد من الإنترنت وحاول مرة ثانية.")}
+let s;try{const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());s=readSheet(wb)}catch(x){console.error(x);return err("ما انقرا الملف. تأكد إنه ملف إكسل سليم وما عليه كلمة مرور.")}
+if(f!==$("impF").files[0])return;
+if(!s)return err("ما لگيت عمود «رقم البطاقة الموحدة». استعمل ملف مصدّر من النظام أو نزّل النموذج الفارغ.");
+if(!s.out.length)return err("الملف ما بيه بيانات تحت العناوين.");
+if(s.out.length>LIM)return err(`الملف بيه ${s.out.length} سطر. أقصى حد ${LIM} بالمرة الوحدة، قسّمه على أكثر من ملف.`);
+const c=check(s.out);batch=c.ok;
+R.innerHTML=`<div class="sum"><div><b>${c.ok.length}</b>جديد</div><div><b>${c.dups.length}</b>مكرر</div><div><b>${c.bad.length}</b>بيه خطأ</div></div>`
++(s.miss.length?`<p class="hint">أعمدة ما موجودة بالملف وراح تبقى فارغة: ${s.miss.join("، ")}</p>`:"")
++probs("بيها خطأ وما تنضاف",c.bad)+probs("مكررة وما تنضاف",c.dups)+(c.ok.length?"":"<h3>ماكو سجلات جديدة حتى تنضاف.</h3>");
+$("impY").hidden=!c.ok.length;$("impY").textContent=`إضافة ${c.ok.length} سجل`};
+$("impY").onclick=async()=>{const u=me,list=batch,own={ownerUid:u.uid,ownerName:u.name,ownerEmail:u.email},fail=[];let i=0,done=0,row=0,net=false;if(!list.length||importing)return;
+importing=true;batch=[];$("impA").hidden=$("impY").hidden=true;$("impX").textContent="إيقاف";$("impP").hidden=false;$("impP").max=list.length;$("impP").value=0;
+const leave=e=>e.preventDefault();addEventListener("beforeunload",leave);
+const show=()=>{$("impR").innerHTML=`<p>جاري الإضافة: ${done+fail.length} من ${list.length}. لا تسد الصفحة.</p>`;$("impP").value=done+fail.length};show();
+const work=async()=>{while(i<list.length&&importing===true&&!net&&me===u){const x=list[i++];
+try{await wait(S.save(S.newId(),x.d,own));done++;row=0}catch(e){fail.push({...x,e:e?.code==="dup"?"مسجل سابقاً بالنظام":why(e)});if(e?.code!=="dup"&&++row>=5)net=true}show()}};
+await Promise.all(Array.from({length:5},work));
+const stopped=list.length-done-fail.length;importing=false;removeEventListener("beforeunload",leave);if(me!==u)return;
+page=1;render();$("impP").hidden=true;$("impX").textContent="إغلاق";
+$("impR").innerHTML=`<h3>انضاف ${done} سجل من ${list.length}.</h3>`+(stopped?`<p>توقفت الإضافة وبقى ${stopped} سجل. ارفع نفس الملف مرة ثانية حتى تكمل، والي انضاف ما يتكرر.</p>`:"")+probs("ما انضافت",fail)};
 try{S=await firebaseStore();S.onUser(onUser)}
 catch(x){console.error(x);view("gate");$("loginE").textContent="ما انفتح الاتصال بالخادم. تأكد من الإنترنت وحدّث الصفحة."}
 </script>
