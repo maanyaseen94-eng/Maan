@@ -72,6 +72,9 @@ main{max-width:1240px;margin:auto;padding:16px 16px 60px}
 .card h2{font-size:19px;margin-bottom:16px}
 .f{margin-bottom:16px}
 .hint{font-size:14px;color:var(--mut);margin-top:5px}
+.auto{color:var(--mut);font-weight:400;font-size:14px}
+input[readonly]{background:#f3ead2;border-style:dashed}
+.hint.bad{color:var(--bad);font-weight:600}
 .req{color:var(--bad);font-weight:400;font-size:14px}
 .err .btn{display:flex;width:100%;margin-top:10px}
 .same{display:block;width:fit-content;background:var(--gold);color:#16120a;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;margin-top:3px}
@@ -181,11 +184,13 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <div class="f"><label for="fullName">الاسم الرباعي واللقب</label><input id="fullName" maxlength="200"></div>
 <div class="f"><label for="motherName">اسم الأم الثلاثي</label><input id="motherName" maxlength="200"></div>
 <div class="f"><label for="nationalId">رقم البطاقة الموحدة <span class="req">(ضروري)</span></label><input id="nationalId" required aria-describedby="idH" class="ltr" inputmode="numeric" maxlength="40"><div class="hint" id="idH" aria-live="polite"></div></div>
+<div class="f"><label for="birthYear">سنة التولد <span class="auto">(تلقائي من رقم البطاقة)</span></label><input id="birthYear" class="ltr" readonly tabindex="-1"></div>
 <div class="f"><label for="education">التحصيل الدراسي</label><input id="education" list="edu" maxlength="200">
 <datalist id="edu"><option>ابتدائية<option>متوسطة<option>إعدادية<option>دبلوم<option>بكالوريوس<option>دبلوم عالي<option>ماجستير<option>دكتوراه</datalist></div>
+<div class="f"><label for="specialty">التخصص الدقيق</label><input id="specialty" maxlength="200"></div>
 <div class="f"><label for="phone">رقم الهاتف</label><input id="phone" class="ltr" type="tel" inputmode="tel" maxlength="40"></div>
 <div class="f"><label for="address">العنوان</label><input id="address" maxlength="400"></div>
-<div class="f"><label for="notes">ملاحظات</label><textarea id="notes" maxlength="2000"></textarea></div>
+<div class="f"><label for="school">المدرسة المراد التنسيب لها</label><input id="school" maxlength="300"></div>
 <div class="act"><button class="btn" id="save">حفظ</button><button type="button" class="btn alt" id="cancel" hidden>إلغاء التعديل</button></div>
 <div class="err" id="formE" role="alert"></div>
 </form>
@@ -208,8 +213,8 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <script>document.querySelectorAll("[data-logo]").forEach(i=>i.src=LOGO);document.getElementById("ico").href=LOGO</script>
 <script type="module">
 const $=id=>document.getElementById(id);
-const F=[["fullName","الاسم الرباعي واللقب"],["motherName","اسم الأم الثلاثي"],["nationalId","رقم البطاقة الموحدة"],["education","التحصيل الدراسي"],["phone","رقم الهاتف"],["address","العنوان"],["notes","ملاحظات"]];
-const LTR=new Set(["nationalId","phone"]);
+const F=[["fullName","الاسم الرباعي واللقب"],["motherName","اسم الأم الثلاثي"],["birthYear","سنة التولد"],["nationalId","رقم البطاقة الموحدة"],["education","التحصيل الدراسي"],["specialty","التخصص الدقيق"],["phone","رقم الهاتف"],["address","العنوان"],["school","المدرسة المراد التنسيب لها"]];
+const LTR=new Set(["birthYear","nationalId","phone"]);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
 const norm=s=>digits(String(s||"")).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه");
@@ -306,7 +311,7 @@ $("out").onclick=()=>S.logout();
 function open(){
 opened=true;const a=me.admin;$("isadm").hidden=$("users").hidden=$("who").hidden=!a;tab("form");render();view("app");
 const er=x=>{if(opened)toast(why(x),1)};
-stop=S.watch(me,a,r=>{rows=r.sort((x,y)=>y.t-x.t);render()},er);
+stop=S.watch(me,a,r=>{rows=r.map(x=>({...x,birthYear:x.birthYear||(x.nationalId||"").slice(0,4)})).sort((x,y)=>y.t-x.t);render()},er);
 if(a)stopU=S.watchUsers(l=>people(l.filter(x=>x.uid!==me.uid)),er);
 }
 function people(l){
@@ -324,11 +329,15 @@ try{await wait(S.setStatus(b.dataset.u,b.dataset.s));toast(b.dataset.s==="approv
 function tab(t){$("app").dataset.tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t))}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
 function resetForm(){chk++;$("entryF").reset();editing=pendingId=null;$("formT").textContent="إدخال بيانات جديدة";$("save").textContent="حفظ";$("cancel").hidden=true;$("formE").textContent="";idHint()}
-function idHint(){const h=$("idH"),v=idVal($("nationalId").value);h.textContent="";
-if(v&&!/^\d{12}$/.test(v))h.textContent="رقم البطاقة الموحدة 12 رقم، المكتوب هسه "+v.length}
+const badYear=v=>{const y=+v.slice(0,4);return y>2007?`غير مقبول: الرقم يبدي بـ ${v.slice(0,4)}، وأقصى سنة تولد هي 2007.`:y<1920?"أول 4 أرقام لازم تكون سنة التولد. تأكد من رقم البطاقة.":""};
+function idHint(){const h=$("idH"),el=$("nationalId");let v=idVal(el.value);h.textContent="";h.className="hint";$("birthYear").value="";
+if(v.length<4){if(v)h.textContent="رقم البطاقة الموحدة 12 رقم، المكتوب هسه "+v.length;return}
+const b=badYear(v);if(b){if(v.length>4)el.value=v.slice(0,4);h.className="hint bad";h.textContent=b;return}
+$("birthYear").value=v.slice(0,4);
+if(!/^\d{12}$/.test(v))h.textContent="رقم البطاقة الموحدة 12 رقم، المكتوب هسه "+v.length}
 const idVal=v=>digits(v).replace(/[^0-9A-Za-z]/g,"");
 $("nationalId").oninput=()=>{idHint();$("formE").textContent=""};
-function readForm(){const d={};for(const[k]of F){const v=$(k).value;d[k]=k==="notes"?v.trim():k==="nationalId"?idVal(v):k==="phone"?digits(v).replace(/\s/g,""):clean(v)}return d}
+function readForm(){const d={};for(const[k]of F){const v=$(k).value;d[k]=k==="birthYear"?idVal($("nationalId").value).slice(0,4):k==="nationalId"?idVal(v):k==="phone"?digits(v).replace(/\s/g,""):clean(v)}return d}
 function showDup(key){
 const r=rows.find(x=>x.id!==editing&&(x.uniq||[]).includes(key)),what=key.startsWith("id_")?"رقم البطاقة هذا":"هذا الاسم مع اسم الأم";
 const e=$("formE");e.textContent=`${what} مسجل سابقاً${r?(r.fullName?" باسم "+r.fullName:""):" من حساب ثاني"}، وما يصير يتكرر.${r?"":" راجع مدير النظام إذا يحتاج تعديل."}`;
@@ -341,6 +350,7 @@ function edit(r){resetForm();editing=r.id;for(const[k]of F)$(k).value=r[k]||"";$
 $("cancel").onclick=()=>{resetForm();tab("list")};
 $("entryF").onsubmit=async e=>{e.preventDefault();
 const d=readForm();chk++;
+const by=d.nationalId.length>3&&badYear(d.nationalId);if(by){$("formE").textContent=by;return $("nationalId").focus()}
 if(!/^\d{12}$/.test(d.nationalId)){$("formE").textContent=d.nationalId?`رقم البطاقة الموحدة لازم يكون 12 رقم، المكتوب ${d.nationalId.length}.`:"اكتب رقم البطاقة الموحدة، ما ينحفظ السجل بدونه.";return $("nationalId").focus()}
 $("formE").textContent="";$("save").disabled=true;const was=editing;
 try{
@@ -382,19 +392,19 @@ try{await loadXl()}catch{b.disabled=false;return toast("ما انفتحت أدا
 try{
 const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("بيانات التعيينات",{views:[{rightToLeft:true,state:"frozen",ySplit:5}],
 pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:"5:5",margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}}});
-const cols=[["ت",6],["الاسم الرباعي واللقب",32],["اسم الأم الثلاثي",25],["رقم البطاقة الموحدة",21],["التحصيل الدراسي",20],["رقم الهاتف",17],["العنوان",28],["ملاحظات",32],["مُدخل البيانات",24],["إيميل المُدخل",30]];
+const cols=[["ت",6],["الاسم الرباعي واللقب",32],["اسم الأم الثلاثي",25],["سنة التولد",13],["رقم البطاقة الموحدة",21],["التحصيل الدراسي",20],["التخصص الدقيق",24],["رقم الهاتف",17],["العنوان",28],["المدرسة المراد التنسيب لها",36],["مُدخل البيانات",24],["إيميل المُدخل",30]];
 cols.forEach((c,i)=>ws.getColumn(i+1).width=c[1]);
 const head=[["النائب المهندس عدي عواد الحُسين",15,"FF7A5A10"],["رئيس اللجنة المالية النيابية",13,"FF7A5A10"],["بوابة البيانات الخاصة بالتعيينات",16,"FF241A1C"]];
-head.forEach(([t,s,c],i)=>{ws.mergeCells(i+1,1,i+1,10);const x=ws.getCell(i+1,1);x.value=t;x.font={name:"Arial",size:s,bold:true,color:{argb:c}};x.alignment={horizontal:"center",vertical:"middle"};ws.getRow(i+1).height=28});
-ws.mergeCells(4,1,4,10);const dt=ws.getCell(4,1);dt.value=`تاريخ التصدير: ${new Date().toLocaleDateString("en-GB")}    العدد: ${data.length}`;dt.font={name:"Arial",size:11,color:{argb:"FF6D6062"}};dt.alignment={horizontal:"center",vertical:"middle"};ws.getRow(4).height=20;
+head.forEach(([t,s,c],i)=>{ws.mergeCells(i+1,1,i+1,12);const x=ws.getCell(i+1,1);x.value=t;x.font={name:"Arial",size:s,bold:true,color:{argb:c}};x.alignment={horizontal:"center",vertical:"middle"};ws.getRow(i+1).height=28});
+ws.mergeCells(4,1,4,12);const dt=ws.getCell(4,1);dt.value=`تاريخ التصدير: ${new Date().toLocaleDateString("en-GB")}    العدد: ${data.length}`;dt.font={name:"Arial",size:11,color:{argb:"FF6D6062"}};dt.alignment={horizontal:"center",vertical:"middle"};ws.getRow(4).height=20;
 ws.addImage(wb.addImage({buffer:await(await fetch(LOGO)).arrayBuffer(),extension:"png"}),{tl:{col:1.1,row:.15},ext:{width:104,height:104}});
 const bd={style:"thin",color:{argb:"FFCFC4C0"}},border={top:bd,bottom:bd,left:bd,right:bd};
 const h=ws.getRow(5);h.height=28;cols.forEach((c,i)=>{const x=h.getCell(i+1);x.value=c[0];x.font={name:"Arial",size:12,bold:true,color:{argb:"FFF0C75A"}};x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF14110A"}};x.alignment={horizontal:"center",vertical:"middle",wrapText:true};x.border=border});
 data.forEach((r,n)=>{const row=ws.getRow(6+n),v=[n+1,...F.map(([k])=>r[k]||null),r.ownerName,r.ownerEmail];
 v.forEach((y,i)=>{const x=row.getCell(i+1);x.value=y;if(i)x.numFmt="@";x.font={name:"Arial",size:12};x.border=border;
-x.alignment={vertical:"middle",wrapText:true,horizontal:[0,3,5].includes(i)?"center":i===9?"left":"right",readingOrder:[3,5,9].includes(i)?"ltr":"rtl"};
+x.alignment={vertical:"middle",wrapText:true,horizontal:[0,3,4,7].includes(i)?"center":i===11?"left":"right",readingOrder:[3,4,7,11].includes(i)?"ltr":"rtl"};
 if(n%2)x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFBF6E6"}}})});
-ws.autoFilter={from:{row:5,column:1},to:{row:5+data.length,column:10}};
+ws.autoFilter={from:{row:5,column:1},to:{row:5+data.length,column:12}};
 const url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
 const d=new Date(),a=document.createElement("a");a.href=url;a.download=`بيانات التعيينات ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 toast(`تصدّر الملف، عدد السجلات ${data.length}`);
