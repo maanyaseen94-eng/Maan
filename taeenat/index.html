@@ -26,6 +26,7 @@ button{cursor:pointer;border:0;background:none}
 .btn:disabled{opacity:.55;cursor:default}
 .btn.alt{background:transparent;color:var(--gold-t);border:1px solid var(--gold-t)}
 .btn.alt:hover{background:#e3b3411f}
+.btn.alt.del{color:var(--bad);border-color:var(--bad)}
 .btn.danger{background:#b3261e;color:#fff}
 .link{min-height:44px;padding:0 8px;color:var(--gold-t);font-weight:600}
 .link.del{color:var(--bad)}
@@ -127,7 +128,7 @@ td.ops{display:flex;justify-content:flex-end;border-top:1px solid var(--line);ma
 .entry .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px}
 .entry{padding:24px}.entry .act{max-width:420px}
 .sumr .pager{margin-top:0}
-.bar{grid-template-columns:1fr auto auto auto}.bar select{width:190px}
+.bar{grid-template-columns:1fr auto auto auto auto}.bar select{width:190px}
 .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 th,td{padding:10px 12px;text-align:start;vertical-align:top;font-size:14.5px;border-bottom:1px solid var(--line)}
 th{background:#f4e6bd;color:#3b2a05;font-weight:600;vertical-align:bottom}
@@ -224,6 +225,7 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <select id="who" aria-label="صاحب الحساب" hidden></select>
 <button class="btn" id="xls">تصدير إكسل</button>
 <button class="btn alt" id="imp" hidden>استيراد إكسل</button>
+<button class="btn alt del" id="del" hidden>حذف بملف إكسل</button>
 </div>
 <div class="sumr"><div class="cnt" id="cnt" aria-live="polite"></div><div class="pager" hidden></div></div>
 <div class="wrap" id="wrap"></div>
@@ -235,8 +237,8 @@ appId: "1:1022676424613:web:c59b7bd5ada7cbc8c3ba4c"
 <dialog id="dlg"><h2 id="dT"></h2><p id="dP"></p><input id="dI" maxlength="120" aria-labelledby="dT" hidden>
 <div class="act"><button class="btn" id="dY"></button><button class="btn alt" id="dN">إلغاء</button></div></dialog>
 <dialog id="usersD"><h2>المستخدمين</h2><div id="usersL"></div><div class="act"><button class="btn alt" id="usersX">إغلاق</button></div></dialog>
-<dialog id="impD"><h2>استيراد إكسل</h2>
-<div id="impA"><p>ارفع ملف إكسل بنفس أعمدة ملف النظام. ما ينضاف شي قبل ما تشوف النتيجة وتوافق.</p>
+<dialog id="impD"><h2 id="impH"></h2>
+<div id="impA"><p id="impN"></p>
 <input type="file" id="impF" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="ملف الإكسل">
 <button type="button" class="link" id="impT">تنزيل نموذج فارغ</button></div>
 <div id="impR" aria-live="polite"></div>
@@ -344,7 +346,7 @@ $("rename").onclick=async()=>{const n=await ask({title:"تعديل اسمك",yes
 if(n)try{await wait(S.setName(me,n,!hasProfile));toast("تغيّر الاسم")}catch(x){toast(why(x),1)}};
 $("out").onclick=()=>S.logout();
 function open(){
-opened=true;const a=me.admin;$("isadm").hidden=$("users").hidden=$("imp").hidden=$("who").hidden=!a;tab("form");render();view("app");
+opened=true;const a=me.admin;$("isadm").hidden=$("users").hidden=$("imp").hidden=$("del").hidden=$("who").hidden=!a;tab("form");render();view("app");
 const er=x=>{if(opened)toast(why(x),1)};
 stop=S.watch(me,a,r=>{rows=r.map(x=>({...x,birthYear:x.birthYear||(x.nationalId||"").slice(0,4)})).sort((x,y)=>y.t-x.t);if(!importing)render()},er);
 if(a)stopU=S.watchUsers(l=>people(l.filter(x=>x.uid!==me.uid)),er);
@@ -438,7 +440,7 @@ let xl;
 function loadXl(){return xl??=(async()=>{for(const u of["https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js","https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"])
 try{await new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});return}catch{}
 xl=null;throw 0})()}
-async function makeXls(b,data,blank){b.disabled=true;
+async function makeXls(b,data,blank,name){b.disabled=true;
 try{await loadXl()}catch{b.disabled=false;return toast("ما انفتحت أداة الإكسل. تأكد من الإنترنت وحاول مرة ثانية.",1)}
 try{
 const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("بيانات التعيينات",{views:[{rightToLeft:true,state:"frozen",ySplit:5}],
@@ -457,14 +459,14 @@ x.alignment={vertical:"middle",wrapText:true,horizontal:[0,3,4,7].includes(i)?"c
 if(n%2)x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFBF6E6"}}})});
 ws.autoFilter={from:{row:5,column:1},to:{row:5+data.length,column:12}};
 const url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
-const d=new Date(),a=document.createElement("a");a.href=url;a.download=blank?"نموذج استيراد التعيينات.xlsx":`بيانات التعيينات ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-toast(blank?"تنزّل النموذج":`تصدّر الملف، عدد السجلات ${data.length}`);
+const d=new Date(),a=document.createElement("a");a.href=url;a.download=name||(blank?"نموذج استيراد التعيينات.xlsx":`بيانات التعيينات ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}.xlsx`);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+toast(blank?"تنزّل النموذج":`تصدّر الملف، عدد السجلات ${data.length}`);return true;
 }catch(x){console.error(x);toast("ما اكتمل التصدير. حاول مرة ثانية.",1)}finally{b.disabled=false}
 }
 $("xls").onclick=()=>makeXls($("xls"),[...shown]);
 $("impT").onclick=()=>makeXls($("impT"),[],true);
 const MAX={fullName:200,motherName:200,education:200,specialty:200,phone:40,address:400,school:300},LIM=2000;
-let batch=[];
+let batch=[],delMode=false;
 const cellText=v=>{if(v==null)return"";if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==="object"){if(v.richText)return v.richText.map(t=>t.text).join("");if("result"in v)return cellText(v.result);if("text"in v)return cellText(v.text);return""}
 return typeof v==="number"?(Number.isInteger(v)?v.toFixed(0):String(v)):String(v)};
 function readSheet(wb){
@@ -486,8 +488,11 @@ const u=uniqOf(x.d),k=u.find(k=>have.has(k));if(k){dups.push({...x,e:(k.startsWi
 u.forEach(k=>have.set(k,`مكرر بالملف نفسه (سطر ${x.n})`));ok.push(x)}
 return{ok,dups,bad}}
 const probs=(t,a)=>a.length?`<h3>${t} (${a.length})</h3><ul>${a.slice(0,200).map(x=>`<li>سطر ${x.n}: <b>${esc(x.d.fullName)||"بدون اسم"}</b>، ${esc(x.e)}</li>`).join("")}${a.length>200?`<li>وباقي ${a.length-200}</li>`:""}</ul>`:"";
-function impReset(){batch=[];$("impF").value="";$("impR").innerHTML="";$("impY").hidden=true;$("impP").hidden=true;$("impA").hidden=false;$("impX").textContent="إغلاق"}
+function impReset(d){batch=[];delMode=!!d;$("impH").textContent=d?"حذف بملف إكسل":"استيراد إكسل";$("impT").hidden=!!d;$("impY").className="btn"+(d?" danger":"");
+$("impN").textContent=d?"ارفع ملف إكسل بيه أرقام بطاقات الأشخاص الي تريد تحذفهم. ما ينحذف شي قبل ما تشوف النتيجة وتأكد.":"ارفع ملف إكسل بنفس أعمدة ملف النظام. ما ينضاف شي قبل ما تشوف النتيجة وتوافق.";
+$("impF").value="";$("impR").innerHTML="";$("impY").hidden=true;$("impP").hidden=true;$("impA").hidden=false;$("impX").textContent="إغلاق"}
 $("imp").onclick=()=>{impReset();$("impD").showModal()};
+$("del").onclick=()=>{impReset(true);$("impD").showModal()};
 $("impX").onclick=()=>{if(importing)importing="stop";else $("impD").close()};
 $("impD").oncancel=e=>{if(importing)e.preventDefault()};
 $("impF").onchange=async()=>{const f=$("impF").files[0],R=$("impR"),err=t=>{R.innerHTML=`<p class="err">${t}</p>`};$("impY").hidden=true;batch=[];if(!f)return;
@@ -500,21 +505,31 @@ if(f!==$("impF").files[0])return;
 if(!s)return err("ما لگيت عمود «رقم البطاقة الموحدة». استعمل ملف مصدّر من النظام أو نزّل النموذج الفارغ.");
 if(!s.out.length)return err("الملف ما بيه بيانات تحت العناوين.");
 if(s.out.length>LIM)return err(`الملف بيه ${s.out.length} سطر. أقصى حد ${LIM} بالمرة الوحدة، قسّمه على أكثر من ملف.`);
+if(delMode){const by=new Map(rows.map(r=>[r.nationalId,r])),hit=new Map(),none=[],diff=[];
+for(const x of s.out){const id=x.d.nationalId,r=id&&by.get(id);if(!r){none.push({...x,e:id?"رقم البطاقة مو موجود بالنظام":"رقم البطاقة فارغ"});continue}
+if(!hit.has(r.id)&&x.d.fullName&&flat(x.d.fullName)!==flat(r.fullName||""))diff.push({...x,e:`مسجل بالنظام باسم ${r.fullName||"بدون اسم"}`});hit.set(r.id,r)}
+batch=[...hit.values()];
+R.innerHTML=`<div class="sum"><div><b>${batch.length}</b>راح ينحذف</div><div><b>${none.length}</b>مو موجود</div><div><b>${rows.length-batch.length}</b>يبقى بالنظام</div></div>`
++probs("نفس الرقم بس الاسم مختلف، راجعها قبل الحذف",diff)+probs("مو موجودة وما يصير عليها شي",none)+(batch.length?`<h3>الأسماء الي راح تنحذف</h3><ul>${batch.map(r=>`<li><b>${esc(r.fullName)||"بدون اسم"}</b>، <span class="ltr">${esc(r.nationalId)}</span></li>`).join("")}</ul>`:"<h3>ماكو سجلات مطابقة حتى تنحذف.</h3>");
+$("impY").hidden=!batch.length;$("impY").textContent=`حذف ${batch.length} سجل`;return}
 const c=check(s.out);batch=c.ok;
 R.innerHTML=`<div class="sum"><div><b>${c.ok.length}</b>جديد</div><div><b>${c.dups.length}</b>مكرر</div><div><b>${c.bad.length}</b>بيه خطأ</div></div>`
 +(s.miss.length?`<p class="hint">أعمدة ما موجودة بالملف وراح تبقى فارغة: ${s.miss.join("، ")}</p>`:"")
 +probs("بيها خطأ وما تنضاف",c.bad)+probs("مكررة وما تنضاف",c.dups)+(c.ok.length?"":"<h3>ماكو سجلات جديدة حتى تنضاف.</h3>");
 $("impY").hidden=!c.ok.length;$("impY").textContent=`إضافة ${c.ok.length} سجل`};
-$("impY").onclick=async()=>{const u=me,list=batch,own={ownerUid:u.uid,ownerName:u.name,ownerEmail:u.email},fail=[];let i=0,done=0,row=0,net=false;if(!list.length||importing)return;
+$("impY").onclick=async()=>{const u=me,list=batch,dm=delMode,own={ownerUid:u.uid,ownerName:u.name,ownerEmail:u.email},fail=[];let i=0,done=0,row=0,net=false;if(!list.length||importing)return;
+if(dm){if(!await ask({title:`حذف ${list.length} سجل نهائياً؟`,text:"راح تتنزل نسخة احتياطية إكسل أول، وبعدها ينحذفون من النظام وما يرجعون إلا إذا استوردت النسخة.",yes:`حذف ${list.length} سجل`,danger:true})||me!==u||batch!==list)return;
+if(!await makeXls($("impY"),list,false,`نسخة قبل الحذف ${list.length} سجل.xlsx`)){toast("ما انحذف شي، لأن النسخة الاحتياطية ما تنزلت.",1);return}}
 importing=true;batch=[];$("impA").hidden=$("impY").hidden=true;$("impX").textContent="إيقاف";$("impP").hidden=false;$("impP").max=list.length;$("impP").value=0;
 const leave=e=>e.preventDefault();addEventListener("beforeunload",leave);
-const show=()=>{$("impR").innerHTML=`<p>جاري الإضافة: ${done+fail.length} من ${list.length}. لا تسد الصفحة.</p>`;$("impP").value=done+fail.length};show();
+const show=()=>{$("impR").innerHTML=`<p>جاري ${dm?"الحذف":"الإضافة"}: ${done+fail.length} من ${list.length}. لا تسد الصفحة.</p>`;$("impP").value=done+fail.length};show();
 const work=async()=>{while(i<list.length&&importing===true&&!net&&me===u){const x=list[i++];
-try{await wait(S.save(S.newId(),x.d,own));done++;row=0}catch(e){fail.push({...x,e:e?.code==="dup"?"مسجل سابقاً بالنظام":why(e)});if(e?.code!=="dup"&&++row>=5)net=true}show()}};
+try{await wait(dm?S.remove(x):S.save(S.newId(),x.d,own));done++;row=0}catch(e){fail.push({...(dm?{n:"-",d:x}:x),e:e?.code==="dup"?"مسجل سابقاً بالنظام":why(e)});if(e?.code!=="dup"&&++row>=5)net=true}show()}};
 await Promise.all(Array.from({length:5},work));
 const stopped=list.length-done-fail.length;importing=false;removeEventListener("beforeunload",leave);if(me!==u)return;
+if(dm&&editing&&!rows.some(r=>r.id===editing))resetForm();
 page=1;render();$("impP").hidden=true;$("impX").textContent="إغلاق";
-$("impR").innerHTML=`<h3>انضاف ${done} سجل من ${list.length}.</h3>`+(stopped?`<p>توقفت الإضافة وبقى ${stopped} سجل. ارفع نفس الملف مرة ثانية حتى تكمل، والي انضاف ما يتكرر.</p>`:"")+probs("ما انضافت",fail)};
+$("impR").innerHTML=`<h3>${dm?"انحذف":"انضاف"} ${done} سجل من ${list.length}.</h3>`+(stopped?`<p>توقفت العملية وبقى ${stopped} سجل. ارفع نفس الملف مرة ثانية حتى تكمل.</p>`:"")+probs(dm?"ما انحذفت":"ما انضافت",fail)};
 try{S=await firebaseStore();S.onUser(onUser)}
 catch(x){console.error(x);view("gate");$("loginE").textContent="ما انفتح الاتصال بالخادم. تأكد من الإنترنت وحدّث الصفحة."}
 </script>
